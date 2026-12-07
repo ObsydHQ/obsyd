@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { fetchBalances, fetchActivity, isValidStellarAddress } from "@/lib/stellar";
+import { fetchBalances, fetchActivity, isValidStellarAddress, isValidContractAddress } from "@/lib/stellar";
 import { config } from "@/lib/config";
 
 export const runtime = "nodejs";
@@ -9,7 +9,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const address = url.searchParams.get("address")?.trim();
 
-  if (!address || !isValidStellarAddress(address)) {
+  if (!address || (!isValidStellarAddress(address) && !isValidContractAddress(address))) {
     return NextResponse.json(
       { ok: false, error: "invalid address" },
       { status: 400 },
@@ -17,6 +17,17 @@ export async function GET(req: Request) {
   }
 
   try {
+    if (address.startsWith("C")) {
+      return NextResponse.json({
+        ok: true,
+        network: config.network,
+        horizonUrl: config.horizonUrl,
+        address,
+        balances: [],
+        activity: [],
+        smartWallet: true,
+      });
+    }
     const [balances, activity] = await Promise.all([
       fetchBalances(address),
       fetchActivity(address).catch(() => []),

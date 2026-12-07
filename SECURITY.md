@@ -138,7 +138,7 @@ keep the gate.
 - The demo wallet's signer is an ed25519 key in `localStorage`. That is the
   pre-contract custody model, kept only so the swap/send demo works today; the
   passkey contract is the replacement and is tracked in
-  [#2](https://github.com/ObsydHQ/obsyd/issues/2). Until it is deployed, do not
+  [#1](https://github.com/ObsydHQ/obsyd/issues/1). Until it is deployed, do not
   fund a demo wallet with anything you would mind losing.
 - `upgrade` is owner-signed and does not enforce a delay — a compromised passkey
   could swap the logic immediately. A timelocked (or guardian-countersigned)

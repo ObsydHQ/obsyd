@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { WalletFrame } from "@/components/WalletFrame";
 import { IconSend, IconReceive, IconSwap, IconUsers } from "@/components/Icons";
-import { createLocalWallet, savedAddress } from "@/lib/wallet";
+import { createLocalWallet, fundDemoWallet, savedAddress } from "@/lib/wallet";
 
 type Bal = { code: string; type: string; amount: string; issuer?: string };
 type Act = { id: string; kind: string; title: string; sub: string; amount: string; when: string };
@@ -58,18 +58,8 @@ export default function Dashboard() {
     const { address: fresh } = createLocalWallet();
     setAddress(fresh);
     try {
-      const r = await fetch("/api/fund", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ address: fresh }),
-      });
-      const j = await r.json();
-      if (j.ok) {
-        load(fresh);
-      } else {
-        setStatus("error");
-        setMsg(j.error || "could not fund the demo wallet");
-      }
+      await fundDemoWallet(fresh);
+      load(fresh);
     } catch (e: any) {
       setStatus("error");
       setMsg(String(e?.message || e));

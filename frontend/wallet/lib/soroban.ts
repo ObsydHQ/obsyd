@@ -37,6 +37,13 @@ const horizon = new Horizon.Server(config.horizonUrl, { allowHttp });
 export const DECIMALS = 7;
 export const ONE = 10n ** BigInt(DECIMALS);
 
+export const OBSYD_FACTORY =
+  config.obsydFactory ||
+  "CACLBS5BDDY5ADUJJMATCS6GUM5Z2MU6UP7MSMEQ4GDBVXAYISQSP6PV";
+export const OBSYD_ACCOUNT_WASM_HASH =
+  config.obsydAccountWasmHash ||
+  "61ab2ce34d0d85c0b64f8064647116f8b30f67062096adde06a219a6f24d0494";
+
 /** Parse a decimal string ("1.5") into base units (BigInt) at 7 decimals. */
 export function toUnits(human: string): bigint {
   const s = human.trim();
@@ -108,7 +115,11 @@ export type Signer = InstanceType<typeof import("@stellar/stellar-sdk").Keypair>
  * `signer` is the only secret-bearing argument and is used exclusively to produce
  * signatures; it is never serialized into a request body.
  */
-export async function submitOp(signer: Signer, op: xdr.Operation) {
+export async function submitOp(
+  signer: Signer,
+  op: xdr.Operation,
+  options: { returnValue?: boolean } = {},
+) {
   const pub = signer.publicKey();
   const account = await horizon.loadAccount(pub);
   const origSeq = account.sequenceNumber();
@@ -167,7 +178,58 @@ export async function submitOp(signer: Signer, op: xdr.Operation) {
     }
     throw new Error(`tx failed (${res.hash}) :: ${done.status} ${code}`.trim());
   }
-  return { hash: res.hash, ledger: done.latestLedgerSeq };
+  let returnValue: any = null;
+  if (options.returnValue) {
+    const result = (done as any).returnValue;
+    if (result) returnValue = scValToNative(result);
+  }
+  return { hash: res.hash, ledger: done.latestLedgerSeq, returnValue };
+}
+
+export async function deployPasskeyWallet(
+  signer: Signer,
+  publicKeyHex: string,
+): Promise<{ address: string; preview: string; hash: string }> {
+  if (config.network !== "testnet") {
+    throw new Error("On-chain passkey deployment is currently testnet-only");
+  }
+  if (!/^[0-9a-fA-F]{130}$/.test(publicKeyHex) || !publicKeyHex.startsWith("04")) {
+    throw new Error("Invalid P-256 public key");
+  }
+  if (!OBSYD_FACTORY || !/^[A-Z0-9]+$/.test(OBSYD_FACTORY)) {
+    throw new Error("Obsyd factory is not configured");
+  }
+
+  const publicKey = Uint8Array.from(
+    publicKeyHex.match(/.{2}/g)!.map((byte) => parseInt(byte, 16)),
+  );
+  const rpBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(location.hostname));
+  const rpIdHash = xdr.ScVal.scvBytes(new Uint8Array(rpBytes));
+  const publicKeyArg = xdr.ScVal.scvBytes(publicKey);
+  const preview = await readCall(
+    signer.publicKey(),
+    OBSYD_FACTORY,
+    "preview_address",
+    [publicKeyArg],
+  );
+
+  const create = await submitOp(
+    signer,
+    callOp(OBSYD_FACTORY, "create_account", [
+      publicKeyArg,
+      rpIdHash,
+      xdr.ScVal.scvBytes(new TextEncoder().encode(location.origin)),
+      xdr.ScVal.scvBool(true),
+      xdr.ScVal.scvBool(true),
+      xdr.ScVal.scvBool(false),
+    ]),
+    { returnValue: true },
+  );
+  const address = String(create.returnValue || "");
+  if (!address.startsWith("C") || address !== String(preview)) {
+    throw new Error("Factory did not return the previewed wallet address");
+  }
+  return { address, preview: String(preview), hash: create.hash };
 }
 
 // ---- quoting and swapping ---------------------------------------------------

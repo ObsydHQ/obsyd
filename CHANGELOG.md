@@ -133,6 +133,16 @@ travels over HTTP any more.
 
 ### Fixed
 
+- **Receive QR and saved recipients** — the Receive screen now renders a
+  real, local Stellar payment QR and supports copy/share; Contacts are
+  validated and persisted in localStorage, remain editable/deletable, and can
+  be selected directly from Send.
+- **Stale UI and issue references** — passkey wiring now links to issue #1,
+  Settings describes its real passkey capabilities, and the security screen
+  distinguishes a biometric step-up from transaction-bound signing.
+- **Dead mock data removed** — `frontend/wallet/lib/mock.ts` exported wallet,
+  asset and activity samples that were unused; contacts now own their own real
+  local storage model.
 - **The settings rows parsed their own labels as HTML.** They passed them through
   `dangerouslySetInnerHTML`; the labels were literals, so nothing was reachable,
   but a page that holds a device key should not contain an HTML sink at all, and

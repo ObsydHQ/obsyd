@@ -40,6 +40,16 @@ export function clearWallet() {
   localStorage.removeItem(SECRET_KEY);
 }
 
+export async function fundDemoWallet(address: string): Promise<void> {
+  const response = await fetch("/api/fund", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ address }),
+  });
+  const result = await response.json();
+  if (!result.ok) throw new Error(result.error || "Could not fund the fee payer");
+}
+
 /** The device signer, or null when no wallet is loaded. */
 export function localSigner(): Keypair | null {
   if (!hasWindow()) return null;

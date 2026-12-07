@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Transaction } from "@stellar/stellar-sdk";
+import { StrKey, Transaction } from "@stellar/stellar-sdk";
 import { WalletFrame } from "@/components/WalletFrame";
 import { IconSend, IconKey } from "@/components/Icons";
 import { localSigner, savedAddress } from "@/lib/wallet";
@@ -15,10 +15,24 @@ export default function Send() {
   const [amount, setAmount] = useState("");
   const [state, setState] = useState<"idle" | "waiting" | "sending" | "done" | "error">("idle");
   const [msg, setMsg] = useState("");
+  const [contacts, setContacts] = useState<Array<{ id: string; name: string; address: string }>>([]);
 
   useEffect(() => {
     setAddress(savedAddress());
     setHasKey(!!localSigner());
+    try {
+      const saved = JSON.parse(localStorage.getItem("obsyd.contacts") || "[]");
+      if (Array.isArray(saved)) {
+        setContacts(saved.filter((contact) =>
+          contact
+          && typeof contact.name === "string"
+          && typeof contact.address === "string"
+          && StrKey.isValidEd25519PublicKey(contact.address),
+        ));
+      }
+    } catch {
+      setContacts([]);
+    }
   }, []);
 
   const challenge = () => crypto.getRandomValues(new Uint8Array(32));
@@ -39,6 +53,11 @@ export default function Send() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMsg("");
+    if (!StrKey.isValidEd25519PublicKey(to.trim())) {
+      setState("error");
+      setMsg("Enter a valid Stellar G… recipient address.");
+      return;
+    }
     const signer = localSigner();
     if (!signer) {
       setState("error");
@@ -97,6 +116,19 @@ export default function Send() {
 
         <label className="o-stack" style={{ gap: 8 }}>
           <span className="o-label">To — recipient address</span>
+          {contacts.length ? (
+            <select
+              className="o-input"
+              aria-label="Saved recipient"
+              value=""
+              onChange={(e) => setTo(e.target.value)}
+            >
+              <option value="" disabled>Choose a saved contact</option>
+              {contacts.map((contact) => (
+                <option key={contact.id} value={contact.address}>{contact.name}</option>
+              ))}
+            </select>
+          ) : null}
           <input className="o-input o-mono" placeholder="G…" value={to} onChange={(e) => setTo(e.target.value)} required />
         </label>
 

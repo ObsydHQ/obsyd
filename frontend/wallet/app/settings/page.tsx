@@ -6,7 +6,7 @@ export default function Settings() {
   return (
     <WalletFrame title="Settings">
       <div className="o-stack" style={{ gap: 12 }}>
-        <Row href="/settings/passkeys" Icon={IconKey} title="Passkeys and signers" sub="Register, rename, remove" />
+        <Row href="/settings/passkeys" Icon={IconKey} title="Passkeys and signers" sub="Register and deploy a passkey wallet" />
         <Row href="/recover" Icon={IconShield} title="Recovery" sub="Guardians and restore" />
         <Row href="/settings/security" Icon={IconSettings} title="Security" sub="What is enforced, what is not" />
         <Row href="/settings/network" Icon={IconHome} title="Network" sub="Testnet (current)" />

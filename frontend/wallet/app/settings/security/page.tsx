@@ -10,9 +10,8 @@ export default function Security() {
       <div className="o-stack">
         <Row
           title="Step-up signing"
-          sub="Passkey ceremony before any send is built"
-          state="In force"
-          live
+          sub="Biometric ceremony before a demo send, but not bound to the transaction"
+          state="Biometric step-up only"
         />
         <Row
           title="Keys stay on the device"

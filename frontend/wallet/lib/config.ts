@@ -12,6 +12,12 @@ export const config = {
   friendbotUrl:
     process.env.NEXT_PUBLIC_FRIENDBOT_URL ||
     "https://friendbot.stellar.org",
+  obsydFactory:
+    process.env.NEXT_PUBLIC_OBSYD_FACTORY ||
+    "CACLBS5BDDY5ADUJJMATCS6GUM5Z2MU6UP7MSMEQ4GDBVXAYISQSP6PV",
+  obsydAccountWasmHash:
+    process.env.NEXT_PUBLIC_OBSYD_ACCOUNT_WASM ||
+    "61ab2ce34d0d85c0b64f8064647116f8b30f67062096adde06a219a6f24d0494",
 };
 
 export const networkPassphrase =

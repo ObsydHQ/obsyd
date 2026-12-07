@@ -29,6 +29,14 @@ export function isValidStellarAddress(address: string): boolean {
   }
 }
 
+export function isValidContractAddress(address: string): boolean {
+  try {
+    return StrKey.isValidContract(address.trim());
+  } catch {
+    return false;
+  }
+}
+
 /** Load all classic balances (native XLM + trustlined assets) for an account. */
 export async function fetchBalances(address: string): Promise<ObsydBalance[]> {
   const account = await server.loadAccount(address.trim());

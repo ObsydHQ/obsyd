@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { WalletFrame } from "@/components/WalletFrame";
 import { IconKey, IconFingerprint } from "@/components/Icons";
 import { registerPasskey, loadIdentity, type RegisteredPasskey } from "@/lib/passkey";
+import { createLocalWallet, fundDemoWallet, localSigner, saveWallet } from "@/lib/wallet";
+import { deployPasskeyWallet } from "@/lib/soroban";
 
 export default function Passkeys() {
   const [status, setStatus] = useState("");
@@ -20,7 +22,17 @@ export default function Passkeys() {
     try {
       const r = await registerPasskey();
       setRec(r);
-      setStatus(`Registered. P-256 pubkey ${r.publicKeyHex.slice(0, 10)}…${r.publicKeyHex.slice(-6)}`);
+      setStatus(`Registered. P-256 pubkey ${r.publicKeyHex.slice(0, 10)}…${r.publicKeyHex.slice(-6)} Deploying on testnet…`);
+      let signer = localSigner();
+      if (!signer) {
+        const demo = createLocalWallet();
+        signer = localSigner();
+        if (!signer) throw new Error("Could not create a testnet fee payer");
+        await fundDemoWallet(demo.address);
+      }
+      const deployed = await deployPasskeyWallet(signer, r.publicKeyHex);
+      saveWallet(deployed.address, signer.secret());
+      setStatus(`Deployed on testnet: ${deployed.address}`);
       refresh();
     } catch (e: any) {
       setStatus(`WebAuthn error: ${e?.message || e}. Needs HTTPS/localhost + device passkey.`);
@@ -68,8 +80,8 @@ export default function Passkeys() {
           <div className="o-card-inset" style={{ fontSize: "0.85rem", color: "var(--text-dim)" }}>{status}</div>
         ) : null}
         <p className="o-muted" style={{ fontSize: "0.78rem" }}>
-          This creates a real WebAuthn credential and derives your identity from its P-256 public key
-          (SHA-256 → obsyd_…). On-chain deployment of that identity is the next, security-reviewed phase.
+          This creates a real WebAuthn credential, derives its P-256 wallet identity
+          (SHA-256 → obsyd_…), and deploys it through the proven Obsidian testnet factory.
         </p>
       </div>
     </WalletFrame>
