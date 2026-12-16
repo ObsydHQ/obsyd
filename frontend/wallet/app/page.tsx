@@ -40,7 +40,7 @@ const journey = [
   },
   {
     title: "Save small-small in GoalVault",
-    text: "Open a locked box for rent, school fees, or your business — in XLM or practice USDC dollars, with ready templates and a weekly reminder. Share a support link or QR code and family can add money too, but only you can ever take money out.",
+    text: "Open a locked box for rent, school fees, or your business — in XLM or practice USDC dollars, with ready templates and a weekly reminder. Share a support link or QR code and family can add money too — with their Varial (formerly Freighter) wallet or a free test wallet — but only you can ever take money out.",
   },
   {
     title: "Open the box with your fingerprint",
@@ -620,7 +620,7 @@ export default function LandingPage() {
                 items={[
                   "Separate locked boxes in XLM or practice USDC dollars, each with its own lock date",
                   "Rent, school, business and emergency templates with weekly reminders",
-                  "Family support link + QR code: they can add money, never remove it",
+                  "Family support link + QR code: they can add money with Varial or a free test wallet, never remove it",
                   "Save helper tells you the weekly amount; miss a week and it adjusts",
                   "Dollar estimate from the Reflector oracle — estimate only, clearly labelled",
                   "Emergency unlock with a 24-hour wait you can cancel",

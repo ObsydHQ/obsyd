@@ -1,0 +1,40 @@
+{
+  "contract": "CA6K3XB4DPT77LHVOSTIGW6NAATZAVLXSOZ2YPK6ZVUY3JDLHCR3HS3B",
+  "steps": [
+    {
+      "name": "fund owner + supporter (friendbot)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner creates goal",
+      "ok": true,
+      "detail": "goal 2 tx 4c459813cccf9597b2ad491e8a2009fd27da415fc0c44890087d29ecf52d1628"
+    },
+    {
+      "name": "deposit simulates",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "auth entries are source-account (tx signature covers them)",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "unsigned deposit XDR built for external signer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "externally-signed support deposit lands",
+      "ok": true,
+      "detail": "tx 94a847f05deefce244e9116785e413e3dc252b58358d160a35a8e22c06a37de8 newBalance 30000000"
+    }
+  ],
+  "goalId": "2",
+  "createTx": "4c459813cccf9597b2ad491e8a2009fd27da415fc0c44890087d29ecf52d1628",
+  "supportTx": "94a847f05deefce244e9116785e413e3dc252b58358d160a35a8e22c06a37de8",
+  "supporter": "GCDLTTPBPEJZIQPAFWLTMXQT3CQBC3SSHII4GJOCQDIZYGP3IYA6ZRRL",
+  "note": "External-key signing of the exact unsigned XDR the support page builds. Real Varial extension click-through needs a human test."
+}
