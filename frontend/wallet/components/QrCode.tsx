@@ -43,7 +43,8 @@ export function QrCode({
     <div
       style={{
         width: size,
-        height: size,
+        maxWidth: "100%",
+        aspectRatio: "1",
         borderRadius: 20,
         background: "#eaf1fb",
         display: "grid",
@@ -55,7 +56,7 @@ export function QrCode({
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={label} width={size} height={size} />
+        <img src={src} alt={label} width={size} height={size} style={{ maxWidth: "100%", height: "auto" }} />
       ) : (
         <span style={{ color: "#33415c", fontSize: "0.8rem", padding: 12, textAlign: "center" }}>
           QR code loading…

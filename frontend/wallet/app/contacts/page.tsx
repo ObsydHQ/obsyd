@@ -72,7 +72,7 @@ export default function Contacts() {
     <WalletFrame title="Contacts" className="o-page-contacts">
       <div className="o-row o-between o-contacts-head" style={{ marginBottom: 16 }}>
         <span className="o-muted" style={{ fontSize: "0.85rem" }}>{list.length} saved</span>
-        <button className="o-btn" style={{ padding: "10px 16px" }} onClick={() => setAdding((v) => !v)}>
+        <button className="o-btn" style={{ padding: "12px 18px" }} onClick={() => setAdding((v) => !v)}>
           {adding ? "Cancel" : "+ Add"}
         </button>
       </div>
@@ -88,13 +88,13 @@ export default function Contacts() {
 
       <div className="o-stack o-contacts-list" style={{ gap: 12 }}>
         {list.map((c) => (
-          <div key={c.id} className="o-card o-card-hover" style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 18px" }}>
+          <div key={c.id} className="o-card o-card-hover o-contact-card" style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 18px" }}>
             <span style={{ width: 40, height: 40, borderRadius: "50%", background: "var(--accent-soft)", color: "var(--accent-hi)", display: "grid", placeItems: "center", fontWeight: 800 }}>
               {c.name.slice(0, 1)}
             </span>
             <div style={{ flex: 1 }}>
               <div style={{ fontWeight: 700 }}>{c.name}</div>
-              <div className="o-muted o-mono" style={{ fontSize: "0.76rem" }}>{c.address}{c.memo ? ` · ${c.memo}` : ""}</div>
+              <div className="o-muted o-mono o-contact-address" style={{ fontSize: "0.76rem" }}>{c.address}{c.memo ? ` · ${c.memo}` : ""}</div>
             </div>
             <button className="o-btn" type="button" aria-label={`Edit ${c.name}`} onClick={() => edit(c)}>Edit</button>
             <button className="o-btn" type="button" aria-label={`Delete ${c.name}`} onClick={() => remove(c.id)}>Delete</button>

@@ -84,7 +84,7 @@ export default function Dashboard() {
           <span className="o-label">{status === "live" ? "Connected · " + msg : "Wallet"}</span>
           {address ? <span className="o-muted o-mono" style={{ fontSize: "0.78rem" }}>{short(address)}</span> : null}
         </div>
-        <div className="o-row" style={{ gap: 10 }}>
+        <div className="o-row o-connect-row" style={{ gap: 10 }}>
           <button className="o-btn o-btn-primary" style={{ padding: "11px 18px" }} onClick={loadDemo}>
             Load demo wallet
           </button>
@@ -94,7 +94,7 @@ export default function Dashboard() {
               placeholder="or paste G… address"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              style={{ padding: "11px 14px", fontSize: "0.82rem" }}
+              style={{ padding: "11px 14px" }}
             />
           </form>
         </div>
@@ -129,7 +129,7 @@ export default function Dashboard() {
       </section>
 
       {/* Quick actions */}
-      <section className="o-grid o-dash-quick o-fade o-fade-3" style={{ gridTemplateColumns: "repeat(5, 1fr)", marginTop: 20 }}>
+      <section className="o-grid o-dash-quick o-fade o-fade-3" style={{ marginTop: 20 }}>
         <QuickTile href="/send" label="Send" Icon={IconSend} />
         <QuickTile href="/receive" label="Receive" Icon={IconReceive} />
         <QuickTile href="/swap" label="Swap" Icon={IconSwap} />

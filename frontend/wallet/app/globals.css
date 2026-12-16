@@ -845,3 +845,94 @@ select.o-btn { background-color: transparent; }
   .o-goals-stack { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .o-goals-stack > :first-child { grid-column: 1 / -1; }
 }
+
+/* ── Mobile polish (phone + tablet, below desktop sidebar) ───────────────
+   Fixes found in the 2026-12-16 mobile audit: cramped dashboard tiles,
+   contacts card overflow, tight bottom nav, safe-area spacing, iOS input
+   zoom, small touch targets, long addresses breaking rows. Desktop
+   (>=1024px) rules above are untouched. */
+html, body { overflow-x: clip; }
+img, svg { max-width: 100%; }
+.o-input { min-width: 0; }
+.o-btn { min-height: 48px; text-align: center; }
+.o-row > *, .o-between > * { min-width: 0; }
+.o-pill { white-space: nowrap; }
+.o-dash-quick { grid-template-columns: repeat(3, 1fr); }
+label.o-row { min-height: 44px; }
+label.o-row input[type="radio"],
+label.o-row input[type="checkbox"] {
+  width: 20px; height: 20px; flex: 0 0 auto; accent-color: var(--accent);
+}
+
+@media (max-width: 1023px) {
+  .o-between { flex-wrap: wrap; }
+  .o-shell { padding-bottom: calc(148px + env(safe-area-inset-bottom)); }
+  .o-fixednav {
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    width: calc(100% - 24px);
+    padding-bottom: 0;
+  }
+  .o-nav { padding: 6px; }
+  .o-nav a { flex: 1 1 0; padding: 9px 2px; min-height: 52px; justify-content: center; }
+  .o-nav a span { white-space: nowrap; font-size: 0.62rem; }
+  select.o-input, select.o-btn { font-size: 1rem; }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  /* Tablet: use the width instead of a stranded phone column */
+  .o-shell { max-width: 640px; }
+  .o-fixednav { max-width: 560px; }
+  .o-dash-quick { grid-template-columns: repeat(5, 1fr); }
+}
+
+@media (max-width: 639px) {
+  .o-shell { padding: 18px 16px calc(148px + env(safe-area-inset-bottom)); }
+  .o-card { padding: 18px; }
+  .o-card-inset { padding: 14px; }
+  .o-topbar { margin-bottom: 20px; }
+  .o-h1 { font-size: 1.45rem; }
+
+  /* Button pairs stack instead of squeezing long labels side by side */
+  .o-row { flex-wrap: wrap; }
+  .o-row > .o-btn { flex: 1 1 140px !important; }
+  .o-contacts-head > .o-btn { flex: 0 0 auto !important; }
+  .o-row > label.o-stack { flex: 1 1 40% !important; min-width: 0 !important; }
+
+  /* Dashboard connect: button and address input each get a full row */
+  .o-connect-row { flex-direction: column; align-items: stretch; }
+  .o-connect-row form { width: 100%; }
+  .o-dash-quick { gap: 10px; }
+  .o-dash-quick .o-tile { padding: 14px 4px; gap: 8px; }
+  .o-dash-quick .o-tile-ico { width: 40px; height: 40px; }
+  .o-balance { font-size: clamp(2.3rem, 11vw, 3.4rem); }
+
+  /* Contacts: address wraps, Edit/Delete get their own row */
+  .o-contact-card { flex-wrap: wrap; }
+  .o-contact-card > div { flex: 1 1 calc(100% - 54px) !important; }
+  .o-contact-card .o-btn { flex: 1 1 120px; padding: 10px 14px; }
+  .o-contact-address { word-break: break-all; }
+
+  /* Landing */
+  .o-landing { padding: 16px 16px 56px; }
+  .o-landing section { margin-top: 64px; scroll-margin-top: 84px; }
+  .o-landing-nav { top: 10px; padding: 10px 14px; }
+  .o-landing-hero { margin-top: 40px; gap: 36px; }
+  .o-hero-title { font-size: clamp(2.35rem, 11.5vw, 2.9rem); }
+  .o-hero-lead { font-size: 1.05rem; }
+  .o-landing-cta > * { flex-basis: 100%; }
+  .o-phone { padding: 26px 18px 20px; border-radius: 32px; }
+  .o-phone-actions { gap: 8px; }
+  .o-phone-actions span { font-size: 0.72rem; padding: 11px 2px; }
+  .o-phone-goals { padding: 15px; }
+  .o-facts { margin-top: 52px !important; }
+  .o-fact { padding: 18px 16px; }
+  .o-fact-value { font-size: 1.55rem; }
+  .o-split { margin-top: 40px; gap: 26px; }
+  .o-mock { padding: 20px 18px; border-radius: 24px; }
+  .o-mock-rows > div { gap: 10px; }
+  .o-mock-rows strong { overflow-wrap: anywhere; }
+  .o-goalvault-panel { border-radius: 28px; padding: 26px 20px; }
+  .o-faq-item { padding: 2px 16px; }
+  .o-landing-footer { margin-top: 64px; }
+  .o-landing-grid, .o-landing-steps { grid-template-columns: 1fr; }
+}
