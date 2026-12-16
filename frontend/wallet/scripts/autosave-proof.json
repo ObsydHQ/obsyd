@@ -1,0 +1,82 @@
+{
+  "network": "testnet",
+  "note": "Throwaway keys. Software P-256 key stands in for the browser authenticator; assertion shape is the real WebAuthn shape. No secrets in this file.",
+  "factory": "CACLBS5BDDY5ADUJJMATCS6GUM5Z2MU6UP7MSMEQ4GDBVXAYISQSP6PV",
+  "goalVault": "CA6K3XB4DPT77LHVOSTIGW6NAATZAVLXSOZ2YPK6ZVUY3JDLHCR3HS3B",
+  "xlmSac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "wallet": "CCEAGAJ4UBZ4DUCML3DV26TB5LJTRMNFUMYEEAQMVDKWZONP4J676J3Y",
+  "relayer": "GDDZJ67LJ22JQFW65YZOXEU35W345CQAVU3GXRGLN5IXXBTHMDW2Z2FI",
+  "goalId": "7",
+  "sessionPublicKey": "GA6VEWAUASMPM45O7MGDJENZ45DMV3OR25B75L6JMJF7BE7QX2V53IBL",
+  "sessionId": "7e9b24c9a11e83eb24c5aeb9b7bc7aac04922776ea3bb1a201dcb6cbba6aa25a",
+  "cap": "5 XLM per 7 days",
+  "lease": "7 days",
+  "tx": {
+    "createWallet": "f2b3e06fbc9a05e66807815b3440a1c3d33eba97309a5214284b9e9d7b117ef0",
+    "fundWallet": "2c2e3c26b946f4175ec7dbd4931009f6d174b3d2d54ca0a3b650867f050df44b",
+    "createGoal": "4eecd5de894e7393cab790f95b8208c7bbc11d0a60eeca88bcca3f628cba2ec1",
+    "setSpendLimit": "4076b316590fd205d8dfd548918bba79c6f9bd28e6806e20034b3075f7e8b760",
+    "elevateSession": "44149f35b5ec3fa86b2436ac539cce85288dccca2ff27119d5de9ba0ffb4b48c",
+    "autoSaveDeposit": "cc079254c176f57e97bf9e34d5ab93ae62edec3c84d4e3f8a93a9790fb837fef",
+    "overCapRefused": "d6fbfdb9c8d564751e1108dd7b2a9f927cb08efcd9f7415988f2e0f719ce4933",
+    "revokeSession": "5e6941b9b7ba64579655e5e0a50e5f6865a836cc761409bf3744fea1e246c133",
+    "revokedRefused": "91b20d8f3299a4b6e153a47b82d4487fcace4a08b98a74ee4f91cd3f05672bf1"
+  },
+  "checks": [
+    {
+      "name": "passkey wallet deployed at counterfactual address",
+      "pass": true,
+      "detail": "CCEAGAJ4UBZ4DUCML3DV26TB5LJTRMNFUMYEEAQMVDKWZONP4J676J3Y"
+    },
+    {
+      "name": "wallet funded with 50 XLM",
+      "pass": true,
+      "detail": "2c2e3c26b946f4175ec7dbd4931009f6d174b3d2d54ca0a3b650867f050df44b"
+    },
+    {
+      "name": "goal created by passkey wallet",
+      "pass": true,
+      "detail": "goal 7 tx 4eecd5de894e7393cab790f95b8208c7bbc11d0a60eeca88bcca3f628cba2ec1"
+    },
+    {
+      "name": "spend cap set: 5 XLM per 7 days",
+      "pass": true,
+      "detail": "4076b316590fd205d8dfd548918bba79c6f9bd28e6806e20034b3075f7e8b760"
+    },
+    {
+      "name": "session key elevated (7-day lease)",
+      "pass": true,
+      "detail": "session 7e9b24c9a11e83eb… tx 44149f35b5ec3fa86b2436ac539cce85288dccca2ff27119d5de9ba0ffb4b48c"
+    },
+    {
+      "name": "session readable on-chain",
+      "pass": true,
+      "detail": "expires_at 1798055499"
+    },
+    {
+      "name": "session-key auto-save deposit lands",
+      "pass": true,
+      "detail": "new goal balance 2 XLM tx cc079254c176f57e97bf9e34d5ab93ae62edec3c84d4e3f8a93a9790fb837fef"
+    },
+    {
+      "name": "goal balance is 2 XLM on-chain",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "over-cap auto-save refused on-chain (SpendLimitExceeded #21)",
+      "pass": true,
+      "detail": "tx d6fbfdb9c8d564751e1108dd7b2a9f927cb08efcd9f7415988f2e0f719ce4933 \"fn_call\",\"3caddc3c1be7ffacf574a6835bcd002790557793b3ac3d5ecd698da46b38a3b3\",\"deposit\" | [\"CCEAGAJ4UBZ4DUCML3DV26TB5LJTRMNFUMYEEAQMVDKWZONP4J676J3Y\",\"7\",\"400000000\"] | \"fn_call\",\"8803013ca073c1d04c5ec75d7a61ead338b1a5a33"
+    },
+    {
+      "name": "session key revoked by owner",
+      "pass": true,
+      "detail": "5e6941b9b7ba64579655e5e0a50e5f6865a836cc761409bf3744fea1e246c133"
+    },
+    {
+      "name": "revoked session key refused on-chain (SessionUnknown #18)",
+      "pass": true,
+      "detail": "tx 91b20d8f3299a4b6e153a47b82d4487fcace4a08b98a74ee4f91cd3f05672bf1 \"fn_call\",\"3caddc3c1be7ffacf574a6835bcd002790557793b3ac3d5ecd698da46b38a3b3\",\"deposit\" | [\"CCEAGAJ4UBZ4DUCML3DV26TB5LJTRMNFUMYEEAQMVDKWZONP4J676J3Y\",\"7\",\"100000000\"] | \"fn_call\",\"8803013ca073c1d04c5ec75d7a61ead338b1a5a33"
+    }
+  ]
+}

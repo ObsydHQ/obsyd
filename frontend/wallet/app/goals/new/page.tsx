@@ -18,6 +18,7 @@ import {
   type GoalAsset,
 } from "@/lib/goalvault";
 import { AllowUsdcButton, ContractNotSetCard, MsgCard, ReminderButton, RoundUpDemo } from "../ui";
+import { WEEKDAY_NAMES, saveAutoSaveDraft } from "@/lib/autosave";
 
 function defaultDate(): string {
   const d = new Date(Date.now() + 90 * 24 * 3600 * 1000);
@@ -34,6 +35,9 @@ export default function NewGoal() {
   const [date, setDate] = useState(defaultDate());
   const [wait, setWait] = useState<number>(EMERGENCY_WAIT_REAL_SECS);
   const [privateGoal, setPrivateGoal] = useState(false);
+  const [autoSave, setAutoSave] = useState(false);
+  const [autoAmount, setAutoAmount] = useState("5");
+  const [autoWeekday, setAutoWeekday] = useState(5); // Friday
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -83,6 +87,9 @@ export default function NewGoal() {
         emergencyWaitSecs: wait,
         privateGoal,
       });
+      if (autoSave) {
+        saveAutoSaveDraft({ amount: autoAmount, weekday: autoWeekday, asset });
+      }
       router.push(`/goals/${res.id}${asset === "USDC" ? "?asset=usdc" : ""}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create the goal.");
@@ -118,6 +125,9 @@ export default function NewGoal() {
                   setAsset(t.asset);
                   setTarget(t.target);
                   setDate(new Date(Date.now() + t.weeks * 7 * 24 * 3600 * 1000).toISOString().slice(0, 10));
+                  setAutoSave(true);
+                  setAutoAmount(String(Math.max(1, Math.ceil(Number(t.target) / t.weeks))));
+                  setAutoWeekday(5);
                 }}
               >
                 {t.label}
@@ -239,6 +249,52 @@ export default function NewGoal() {
               <span className="o-muted">(demo only — for trying the flow, not real saving)</span>
             </span>
           </label>
+        </fieldset>
+
+        <fieldset className="o-card o-stack" style={{ gap: 12, border: "none", margin: 0 }}>
+          <legend className="o-label" style={{ padding: 0 }}>Auto-save</legend>
+          <label className="o-row" style={{ cursor: "pointer", alignItems: "flex-start" }}>
+            <input
+              type="checkbox"
+              checked={autoSave}
+              onChange={(e) => setAutoSave(e.target.checked)}
+              style={{ marginTop: 3 }}
+            />
+            <span style={{ fontSize: "0.9rem", lineHeight: 1.55 }}>
+              <strong>Save automatically every week</strong>
+              <span className="o-muted" style={{ display: "block", fontSize: "0.82rem" }}>
+                After this goal is created, finish setup on the goal page:
+                your fingerprint approves a temporary key with a weekly cap.
+                The save runs when you open Obsyd on save day. Templates
+                pre-fill this for you.
+              </span>
+            </span>
+          </label>
+          {autoSave ? (
+            <div className="o-row" style={{ alignItems: "flex-end", flexWrap: "wrap" }}>
+              <label className="o-stack" style={{ gap: 6, flex: 1, minWidth: 110 }}>
+                <span className="o-label">Save ({asset})</span>
+                <input
+                  className="o-input"
+                  inputMode="decimal"
+                  value={autoAmount}
+                  onChange={(e) => setAutoAmount(e.target.value)}
+                />
+              </label>
+              <label className="o-stack" style={{ gap: 6, flex: 1, minWidth: 130 }}>
+                <span className="o-label">Save day</span>
+                <select
+                  className="o-input"
+                  value={autoWeekday}
+                  onChange={(e) => setAutoWeekday(Number(e.target.value))}
+                >
+                  {WEEKDAY_NAMES.map((name, i) => (
+                    <option key={name} value={i}>{name}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          ) : null}
         </fieldset>
 
         <label className="o-card o-row" style={{ cursor: "pointer", alignItems: "flex-start" }}>
