@@ -1,0 +1,236 @@
+"use client";
+
+import { Suspense, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { WalletFrame } from "@/components/WalletFrame";
+import { IconShield } from "@/components/Icons";
+import { localSigner } from "@/lib/wallet";
+import {
+  fromUnits,
+  getGoal,
+  isGoalVaultConfigured,
+  loadGoalMeta,
+  progressPct,
+  supportDeposit,
+  toUnits,
+  type Goal,
+} from "@/lib/goalvault";
+import {
+  ContractNotSetCard,
+  MsgCard,
+  ProgressBar,
+  fmtDate,
+  fmtXlm,
+  shortAddr,
+  txUrl,
+} from "../../goals/ui";
+
+function SupportInner({ goalId }: { goalId: string }) {
+  const search = useSearchParams();
+  const configured = isGoalVaultConfigured();
+  // Private goals show a plain page: no name, no balance, no progress.
+  // The flag comes from the link (?private=1) or this device's own setting.
+  const [isPrivate, setIsPrivate] = useState(search.get("private") === "1");
+  const [goal, setGoal] = useState<Goal | null>(null);
+  const [from, setFrom] = useState("");
+  const [amount, setAmount] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState<{ hash: string; newBalance: bigint } | null>(null);
+
+  const load = useCallback(async () => {
+    const signer = localSigner();
+    setFrom(signer ? signer.publicKey() : "");
+    if (loadGoalMeta(goalId).privateGoal) setIsPrivate(true);
+    if (!configured) {
+      setLoading(false);
+      return;
+    }
+    try {
+      // Read the goal to know if it is still open. For a private goal we
+      // deliberately never render its name, balance, or owner below.
+      setGoal(await getGoal(goalId));
+      setError("");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "This support link could not be loaded. Check the link and your connection.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [configured, goalId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setDone(null);
+    let stroops: bigint;
+    try {
+      stroops = toUnits(amount);
+    } catch {
+      setError("Enter an amount like 5 or 2.50 XLM.");
+      return;
+    }
+    if (stroops <= 0n) {
+      setError("Enter an amount above zero.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await supportDeposit({ goalId, amountStroops: stroops });
+      setDone({ hash: res.hash, newBalance: res.newBalance });
+      setAmount("");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not add support. Nothing was sent.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <WalletFrame title="Support a goal">
+      <div className="o-stack">
+        <div className="o-card o-stack" style={{ gap: 12 }}>
+          <div className="o-row">
+            <span
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: "50%",
+                display: "grid",
+                placeItems: "center",
+                background: "var(--accent-soft)",
+                color: "var(--accent-hi)",
+                flexShrink: 0,
+              }}
+            >
+              <IconShield width={18} height={18} />
+            </span>
+            <div>
+              <div style={{ fontWeight: 700 }}>
+                {isPrivate
+                  ? "Support this goal"
+                  : goal
+                    ? `Support “${goal.name}”`
+                    : "Support this goal"}
+              </div>
+              <div className="o-muted" style={{ fontSize: "0.84rem", lineHeight: 1.55 }}>
+                You can add money to this locked savings goal. You cannot
+                remove money — only the owner can open the box, with their
+                fingerprint, on or after unlock day.
+              </div>
+            </div>
+          </div>
+
+          {!isPrivate && goal && !loading ? (
+            <>
+              <div style={{ fontSize: "0.95rem" }}>
+                <strong>{fmtXlm(goal.balance)}</strong>{" "}
+                <span className="o-muted">
+                  of {fmtXlm(goal.target)} · {Math.floor(progressPct(goal))}%
+                </span>
+              </div>
+              <ProgressBar pct={progressPct(goal)} />
+              <p className="o-muted" style={{ margin: 0, fontSize: "0.84rem", lineHeight: 1.55 }}>
+                Locked until {fmtDate(goal.unlockAt)}. Every amount you add
+                is locked with the rest until then.
+              </p>
+            </>
+          ) : null}
+          {isPrivate ? (
+            <p className="o-muted" style={{ margin: 0, fontSize: "0.84rem", lineHeight: 1.55 }}>
+              This is a private goal, so its name and balance are not shown
+              here. Your support still goes into the same locked box.
+            </p>
+          ) : null}
+        </div>
+
+        {!configured ? (
+          <ContractNotSetCard />
+        ) : loading ? (
+          <div className="o-card o-muted">Loading…</div>
+        ) : goal?.withdrawn ? (
+          <MsgCard kind="info" title="This goal is already opened">
+            The owner has opened the box, so support can no longer be added.
+            Thank you for wanting to help.
+          </MsgCard>
+        ) : (
+          <form className="o-card o-stack" style={{ gap: 14 }} onSubmit={submit}>
+            <label className="o-stack" style={{ gap: 8 }}>
+              <span className="o-label">Your support (XLM)</span>
+              <input
+                className="o-input"
+                inputMode="decimal"
+                placeholder="5.00"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                required
+              />
+            </label>
+
+            {from ? (
+              <p className="o-muted" style={{ margin: 0, fontSize: "0.82rem", lineHeight: 1.55 }}>
+                Paid from your device wallet{" "}
+                <span className="o-mono">{shortAddr(from)}</span>. No
+                fingerprint of the owner is needed to add support.
+              </p>
+            ) : (
+              <p className="o-muted" style={{ margin: 0, fontSize: "0.84rem", lineHeight: 1.55 }}>
+                You need a wallet on this device first. Open{" "}
+                <Link href="/dashboard" style={{ color: "var(--accent-hi)" }}>Home</Link>{" "}
+                to load one, then come back to this link.
+              </p>
+            )}
+
+            {error ? <MsgCard kind="bad" title="Not sent">{error}</MsgCard> : null}
+            {done ? (
+              <MsgCard kind="good" title="Support added. Thank you.">
+                {isPrivate
+                  ? "Your money is now locked in the goal with the rest."
+                  : `New balance: ${fromUnits(done.newBalance)} XLM.`}{" "}
+                <a href={txUrl(done.hash)} target="_blank" rel="noreferrer" style={{ color: "var(--accent-hi)" }}>
+                  View transaction
+                </a>
+              </MsgCard>
+            ) : null}
+
+            <button
+              type="submit"
+              className="o-btn o-btn-primary o-btn-block"
+              disabled={busy || !from || !amount}
+            >
+              {busy ? "Adding support…" : "Add support"}
+            </button>
+            <p className="o-muted" style={{ margin: 0, fontSize: "0.76rem", lineHeight: 1.5 }}>
+              Add-only, by contract: this page has no way to take money out,
+              and neither does the owner before unlock day.
+            </p>
+          </form>
+        )}
+      </div>
+    </WalletFrame>
+  );
+}
+
+export default function Support({ params }: { params: { id: string } }) {
+  return (
+    <Suspense
+      fallback={
+        <WalletFrame title="Support a goal">
+          <div className="o-card o-muted">Loading…</div>
+        </WalletFrame>
+      }
+    >
+      <SupportInner goalId={params.id} />
+    </Suspense>
+  );
+}

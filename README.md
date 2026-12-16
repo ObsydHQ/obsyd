@@ -177,10 +177,27 @@ to, deadline)`, assembled and signed in the browser with
 `@stellar/stellar-sdk` v17 (`rpc` namespace, `authorizeInvocation`,
 `assembleTransaction`).
 
+## GoalVault — goal savings on Obsyd (Stellar Hacks: Full Orbit)
+
+**GoalVault** is new work built inside Obsyd for Stellar Hacks: Full Orbit
+(Dec 2026): personal goal savings where your money sits in a locked box and
+only your fingerprint opens it. Save for rent, school, or business; family
+can add support through a link but can never remove money; opening before
+the lock date is refused by the contract, and an emergency open must wait
+24 hours (cancellable). No group rotation, no other person who can move
+your money — low risk by design.
+
+Obsyd's passkey account and factory are the pre-existing foundation;
+GoalVault's savings contract (`contracts/goal_vault`), goal screens, and
+in-app fingerprint signing are the new hackathon work. What is demo or
+unfinished (round-up, naira cash-out, private-goal limits) is stated
+plainly in [`docs/GOALVAULT.md`](./docs/GOALVAULT.md), with run
+instructions and the demo flow. Open `/goals` in the app to try it.
+
 ## Roadmap
 
 The open issues are the roadmap: deploying the account contract and making the
-passkey the actual signer, SAC balances in the dashboard, an on-chain session
+passkey the actual signer everywhere, SAC balances in the dashboard, an on-chain session
 management screen, and hardware-key assertion support. See
 [`SECURITY.md`](./SECURITY.md#open-items) for what is honestly not finished yet.
 

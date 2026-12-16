@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["obsyd_account", "obsyd_factory"]
+members = ["obsyd_account", "obsyd_factory", "goal_vault"]
 
 [workspace.package]
 version = "0.1.0"

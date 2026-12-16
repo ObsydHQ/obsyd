@@ -1,0 +1,168 @@
+# GoalVault — save for a goal, locked safe, opened by your fingerprint
+
+GoalVault is new work built inside Obsyd for **Stellar Hacks: Full Orbit**
+(December 2026). This page says plainly what is old, what is new, how to run
+it, and what is demo or unfinished.
+
+## The idea, in basic English
+
+Save for rent, school, or business. Your money goes into a locked box with a
+date on it. Only your fingerprint can open the box. Family can add money to
+support you, but nobody — not family, not a stranger, not even you in a weak
+moment — can take money out early.
+
+It is **personal savings only**: your own money, your own box, only you open
+it. There is no group rotation (no ajo/esusu), so there is no person who can
+collect early and run away. That low risk is the point: people should not
+fear to use it.
+
+## How it works
+
+- **Obsyd is the key.** Your Obsyd passkey wallet is the owner of the box.
+  When the savings contract needs the owner's permission, Obsyd checks your
+  fingerprint on-chain (`obsyd_account.__check_auth`). No seed phrase.
+- **GoalVault is the box.** A new Soroban contract (`contracts/goal_vault`)
+  holds the money. Each goal is separate: rent box, school box, business box.
+- **Family support link.** Anybody with the link can put money **in**. Putting
+  money in needs only the payer's permission. Taking money out always needs
+  the owner's fingerprint. A supporter cannot remove what they added.
+- **Lock date.** Before the date, opening is refused by the contract, even
+  for the owner.
+- **Emergency unlock.** If a big problem comes, the owner can ask to open
+  early — but must wait **24 hours** first, and can cancel any time during
+  the wait. Asking moves no money. (A demo goal can use a short wait, like
+  60 seconds; the app labels it as a demo wait. Real goals use 24 hours.)
+- **Save helper.** The app tells you how much to save each week to reach
+  your goal by your date, and fixes the number if you miss a week.
+- **Streak.** The app counts your saving weeks in a row.
+- **Certificate.** When you open a finished goal, the contract writes a proof
+  record: goal, amount, date, whether it was an emergency open, whether you
+  reached the target. It is proof from the chain, not a legal document.
+
+## What is old work and what is new work
+
+Judges: only hackathon-time work should score, so here is the honest split.
+
+**Pre-existing Obsyd foundation (before this hackathon):**
+
+- `contracts/obsyd_account` — passkey smart-contract wallet: WebAuthn
+  fingerprint check in `__check_auth`, session keys, guardian recovery.
+  Proven on testnet before GoalVault (see the main README).
+- `contracts/obsyd_factory` — counterfactual wallet deployment.
+- The wallet app shell, passkey registration, dashboard, send/swap screens.
+- `frontend/wallet/scripts/passkey-live.mjs` — the testnet proof script that
+  first signed a Soroban auth entry with a browser passkey.
+
+**New GoalVault work (Stellar Hacks: Full Orbit, from 16 Dec 2026):**
+
+- `contracts/goal_vault` — the savings-box contract and its tests: create
+  goal, anybody-can-add deposit, owner-only withdraw after the lock date,
+  emergency request + wait + cancel, certificate record and events.
+- GoalVault app screens: goals list, create goal, goal detail (save,
+  support link, emergency, unlock, certificate), family support page.
+- `frontend/wallet/lib/goalvault.ts` — GoalVault client, save helper,
+  streak, round-up demo maths.
+- `frontend/wallet/lib/passkey-sign.ts` — the passkey auth-entry signing
+  from `passkey-live.mjs`, moved into the app so unlock really asks for a
+  fingerprint in the browser. The fee is paid by a separate device key that
+  has no power over the box.
+
+## What is demo or unfinished — stated plainly
+
+- **Private goal:** hides the goal name and balance **in the app and on the
+  support link only**. Money on Stellar is public: anybody who knows the
+  contract and goal id can see the balance on an explorer. We do not claim
+  on-chain privacy.
+- **Round-up save:** demo button only ("you spent 9.60, save 0.40"). It
+  needs a real spending source to be real, and is labelled demo in the app.
+- **Cash out to naira:** demo/roadmap only. Real naira cash-out needs a
+  licensed partner and KYC. There is no partner yet, and we do not invent
+  one.
+- **Emergency demo wait:** a goal created with the demo option waits
+  60 seconds instead of 24 hours, labelled in the app. The contract takes
+  the wait per goal; the app default is 24 hours.
+- **Device-key fallback:** if you have no Obsyd passkey wallet yet, the app
+  can run goals from the device demo wallet (a normal Stellar key). That
+  path is labelled in the app; the fingerprint path is the real one.
+- **Reminders / trusted-person recovery for goals:** not built yet.
+  Obsyd's guardian recovery exists in the wallet contract; GoalVault does
+  not add its own.
+- **Testnet only.** GoalVault has not been audited and must not hold real
+  money yet.
+
+## Testnet deployment
+
+<!-- GOALVAULT-DEPLOYMENT -->
+Deployed on Stellar testnet on 2026-12-16, with the native XLM SAC as the
+token. This id is the app default in `frontend/wallet/lib/config.ts`
+(override with `NEXT_PUBLIC_GOALVAULT_CONTRACT`).
+
+- Contract: `CA6K3XB4DPT77LHVOSTIGW6NAATZAVLXSOZ2YPK6ZVUY3JDLHCR3HS3B`
+  ([explorer](https://stellar.expert/explorer/testnet/contract/CA6K3XB4DPT77LHVOSTIGW6NAATZAVLXSOZ2YPK6ZVUY3JDLHCR3HS3B))
+- Token (native XLM SAC): `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
+
+Proof run (`frontend/wallet/scripts/goalvault-live.mjs`, full record in
+`frontend/wallet/scripts/goalvault-proof.json`): throwaway keys, goal locked
+1 hour, emergency wait a labelled 15-second demo wait (real goals use
+24 hours). Owner saved 7 XLM, family added 3 XLM, early withdraw refused
+(`StillLocked`), withdraw during the wait refused, withdraw after the wait
+paid the owner 10 XLM, certificate read back on chain. 9/9 checks passed.
+Note: the proof owner is a classic key; in the app the owner is an Obsyd
+passkey wallet and withdraw is authorised by fingerprint — the contract only
+ever sees `owner.require_auth()` either way.
+
+| Step | Transaction |
+| --- | --- |
+| Upload WASM | `7935bd42c947a3c209447a61d26333a21d60f1840804b186de2529bc73b8038b` |
+| Deploy | `482e75e257a43e678944b3f03c9961c2161e8b5d5aad39042f5f59ec2ce28a3d` |
+| Create goal | `16bb97f1abffc786ba47c1d07f49bb343f0fd59344776987f1a2b6f9b4cbf535` |
+| Owner saves 7 XLM | `e8ef20d8ef52868f4e3d667feedc61c90e035157ef7b38dfe586a55ee8038b2d` |
+| Family adds 3 XLM | `963a2c44f611f3b78be911d3e921757de78893f32d1857bca138bc578e5fb1bc` |
+| Emergency request | `deaff27eec163bd2bcdf04ad1ba96b3193e1827d74fb435af768c67bbd3d54ca` |
+| Withdraw after wait | `719e8463d16514b25ef67e25c6bdf9e7ef5457273f3a02970ca5d733d108fab0` |
+<!-- /GOALVAULT-DEPLOYMENT -->
+
+## How to run
+
+```bash
+npm install                 # from the repo root
+cp frontend/wallet/.env.example frontend/wallet/.env.local
+npm run dev                 # http://localhost:3000 — open /goals
+```
+
+For the fingerprint path, use HTTPS or localhost (WebAuthn needs a secure
+context): register a passkey in Settings → Passkeys first, which deploys
+your Obsyd wallet on testnet, then create a goal.
+
+Contract tests:
+
+```bash
+cd contracts
+cargo test -p goal_vault    # safety tests: early/stranger withdraw refused,
+                            # support deposit, emergency wait + cancel
+cargo test --workspace      # everything
+```
+
+Deploy the savings contract to testnet (native XLM SAC as the token):
+
+```bash
+cd contracts
+cargo build -p goal_vault --release --target wasm32v1-none
+cd ..
+# Deploys a fresh contract (native XLM SAC as token) and runs the full
+# proof story with throwaway keys; writes scripts/goalvault-proof.json
+# and prints NEXT_PUBLIC_GOALVAULT_CONTRACT=<contract id> to set in
+# frontend/wallet/.env.local
+node frontend/wallet/scripts/goalvault-live.mjs
+```
+
+## Demo flow
+
+1. Create a goal: "Rent — 100 XLM — unlock in 30 days" (or a short demo date).
+2. Save money into it. The save helper shows the weekly amount.
+3. Open the support link as family: add money. Try to remove money — there
+   is no way; the page can only add.
+4. Try to open early: the contract refuses (`StillLocked`).
+5. Request emergency unlock: wait starts (60s on a demo goal, labelled;
+   24h real). Cancel works during the wait. Or wait for the date.
+6. Open with fingerprint. Money goes to the owner wallet. Certificate shows.

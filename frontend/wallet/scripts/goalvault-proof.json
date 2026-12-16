@@ -1,0 +1,72 @@
+{
+  "network": "testnet",
+  "note": "Throwaway keys, discarded. Emergency wait was a labelled 15s demo wait; real goals use 24h. Owner here is a classic key; in the app the owner is an Obsyd passkey wallet.",
+  "goalVaultContract": "CA6K3XB4DPT77LHVOSTIGW6NAATZAVLXSOZ2YPK6ZVUY3JDLHCR3HS3B",
+  "tokenSac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "owner": "GACSYL2SRJGVM5QYFWIBJRPB3ILLTHCB4V3KUOT3IM6KQNYYZBRUSEWQ",
+  "family": "GCWHGB7EUX3IDTEY3KN63G4ZDP6RZ7R633KHAB3LHICM2AU6SXRF35X7",
+  "goalId": "1",
+  "tx": {
+    "uploadWasm": "7935bd42c947a3c209447a61d26333a21d60f1840804b186de2529bc73b8038b",
+    "deploy": "482e75e257a43e678944b3f03c9961c2161e8b5d5aad39042f5f59ec2ce28a3d",
+    "createGoal": "16bb97f1abffc786ba47c1d07f49bb343f0fd59344776987f1a2b6f9b4cbf535",
+    "ownerSave": "e8ef20d8ef52868f4e3d667feedc61c90e035157ef7b38dfe586a55ee8038b2d",
+    "familySupport": "963a2c44f611f3b78be911d3e921757de78893f32d1857bca138bc578e5fb1bc",
+    "emergencyRequest": "deaff27eec163bd2bcdf04ad1ba96b3193e1827d74fb435af768c67bbd3d54ca",
+    "withdraw": "719e8463d16514b25ef67e25c6bdf9e7ef5457273f3a02970ca5d733d108fab0"
+  },
+  "certificate": {
+    "amount": "100000000",
+    "target": "100000000",
+    "wasEmergency": true,
+    "targetMet": true,
+    "completedAt": 1797422114
+  },
+  "checks": [
+    {
+      "name": "goal_vault deployed on testnet",
+      "pass": true,
+      "detail": "CA6K3XB4DPT77LHVOSTIGW6NAATZAVLXSOZ2YPK6ZVUY3JDLHCR3HS3B"
+    },
+    {
+      "name": "goal created, locked for 1 hour",
+      "pass": true,
+      "detail": "goal id 1"
+    },
+    {
+      "name": "owner saved 7 XLM",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "family added 3 XLM support (add-only)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "early withdraw refused (StillLocked)",
+      "pass": true,
+      "detail": "sim: HostError: Error(Contract, #7)"
+    },
+    {
+      "name": "emergency unlock requested, wait started",
+      "pass": true,
+      "detail": "ready at 1797422104"
+    },
+    {
+      "name": "withdraw during the wait still refused",
+      "pass": true,
+      "detail": "sim: HostError: Error(Contract, #7)"
+    },
+    {
+      "name": "withdraw after the wait paid the owner 10 XLM",
+      "pass": true,
+      "detail": "719e8463d16514b25ef67e25c6bdf9e7ef5457273f3a02970ca5d733d108fab0"
+    },
+    {
+      "name": "certificate record on chain",
+      "pass": true,
+      "detail": "{\"amount\":\"100000000\",\"completed_at\":\"1797422114\",\"goal_id\":\"1\",\"name\":\"Rent (demo)\",\"owner\":\"GACSYL2SRJGVM5QYFWIBJRPB3ILLTHCB4V3KUOT3IM6KQNYYZBRUSEWQ\",\"target\":\"100000000\",\"target_met\":true,\"was_emergency\":true}"
+    }
+  ]
+}

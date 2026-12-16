@@ -1,11 +1,12 @@
 # Obsyd contracts
 
-Two Soroban contracts, one workspace.
+Three Soroban contracts, one workspace.
 
 | Package | Contract | What it does |
 | --- | --- | --- |
 | `obsyd_account` | the wallet | A custom account authenticated by WebAuthn (ES256 / secp256r1) passkey assertions, with expiring session keys, per-token rolling spend caps, guardian recovery behind a timelock, and batched `execute`. |
 | `obsyd_factory` | deployment | Counterfactual (`deploy_v2` with `salt = sha256(public_key)`) deployment, so a wallet address is knowable and shareable before it exists on chain. |
+| `goal_vault` | GoalVault savings box | New for Stellar Hacks: Full Orbit. Locked personal goals: anybody can deposit support, only the owner (an Obsyd passkey wallet, via `require_auth`) can withdraw, after the lock date or a cancellable emergency wait. Writes a certificate record on withdraw. See [`docs/GOALVAULT.md`](../docs/GOALVAULT.md). |
 
 Read [`docs/PASSKEY_CONTRACT.md`](../docs/PASSKEY_CONTRACT.md) for the assertion
 wire format, nonce semantics, the session denylist, and the recovery flow.
@@ -21,7 +22,8 @@ contracts/
 │  ├─ webauthn.rs             # assertion parsing + secp256r1 verification
 │  ├─ storage.rs              # DataKey, policy/session/limit/guardian state, TTL
 │  └─ test.rs                 # 40 unit tests with real P-256 / ed25519 fixtures
-└─ obsyd_factory/src/{lib.rs,test.rs}
+├─ obsyd_factory/src/{lib.rs,test.rs}
+└─ goal_vault/src/{lib.rs,test.rs}   # GoalVault savings box (Full Orbit)
 ```
 
 There is deliberately no `rust-toolchain.toml`: pinning a channel makes `rustup`
@@ -35,6 +37,7 @@ cd contracts
 cargo build --workspace --release --target wasm32v1-none
 # target/wasm32v1-none/release/obsyd_account.wasm
 # target/wasm32v1-none/release/obsyd_factory.wasm
+# target/wasm32v1-none/release/goal_vault.wasm
 ```
 
 `cargo check --workspace --release --target wasm32v1-none` is the fast gate used
