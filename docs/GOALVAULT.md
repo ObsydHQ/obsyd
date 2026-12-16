@@ -35,6 +35,9 @@ fear to use it.
 - **Save helper.** The app tells you how much to save each week to reach
   your goal by your date, and fixes the number if you miss a week.
 - **Streak.** The app counts your saving weeks in a row.
+- **Auto-save.** "Save 5 XLM/USDC every Friday": your fingerprint approves
+  a temporary session key with a weekly cap (see Auto-save below). The
+  save runs when you open Obsyd on or after save day.
 - **Certificate.** When you open a finished goal, the contract writes a proof
   record: goal, amount, date, whether it was an emergency open, whether you
   reached the target. It is proof from the chain, not a legal document.
@@ -252,3 +255,54 @@ unsigned deposit transaction the page builds and signs it with an external
 test key (no extension exists in CI), then submits it on testnet. The real
 extension click-through still needs a human test: install Varial, switch
 to testnet, fund with test money, open a support link, connect, add support.
+
+
+## Auto-save (session-key weekly saving)
+
+Auto-save uses the Obsyd wallet contract's session keys, wired into the
+app for GoalVault:
+
+1. Owner approves with fingerprint: set a per-token spend cap for the
+   goal asset, cap the other asset (XLM/USDC) at zero, and elevate a
+   temporary ed25519 session key. The contract allows at most a **7-day
+   lease**, so the plan is renewed with a fingerprint each week.
+2. On or after save day, opening Obsyd (goals list or goal page) runs
+   the due save once: the session key authorises the GoalVault deposit
+   out of the passkey wallet, no fingerprint prompt. **There is no
+   server and no cron** — nothing runs while the app is closed.
+3. The wallet contract enforces the cap: a deposit that would break the
+   weekly cap is refused on-chain (`SpendLimitExceeded`). Low balance
+   skips with a plain message and retries on a later open.
+4. Pause and cancel **revoke the session key on-chain** (fingerprint);
+   they do not just hide the plan. History and streak update on the
+   goal page. Templates pre-fill amount and save day.
+5. One active auto-save plan per wallet in the app, because the cap is
+   wallet-wide per token, not per goal.
+
+Honest limits: the session secret lives in this device's local storage
+(only use auto-save on your own device). Session keys are general
+ordinary-call leases: they cannot change wallet security settings, and
+auto-save caps both XLM and USDC, but a leaked key could still
+authorise other ordinary calls until expiry or revocation. Scoping
+leases to GoalVault deposits only is roadmap work. Device-wallet goals
+cannot auto-save; they keep one-tap manual saving.
+
+Proof (`frontend/wallet/scripts/autosave-live.mjs`, record in
+`autosave-proof.json`): throwaway passkey wallet
+`CCEAGAJ4UBZ4DUCML3DV26TB5LJTRMNFUMYEEAQMVDKWZONP4J676J3Y`, goal 7, cap 5 XLM per 7 days,
+7-day lease. Session-key deposit of 2 XLM landed with no fingerprint,
+an over-cap deposit was refused on-chain, and after revocation the
+same key was refused. 11/11 checks. A software P-256 key stands in
+for the browser authenticator in the script; the assertion shape is
+the real WebAuthn shape, and the human fingerprint device test is
+still owed.
+
+| Step | Transaction |
+| --- | --- |
+| Create goal | `4eecd5de894e7393cab790f95b8208c7bbc11d0a60eeca88bcca3f628cba2ec1` |
+| Set spend cap | `4076b316590fd205d8dfd548918bba79c6f9bd28e6806e20034b3075f7e8b760` |
+| Elevate session key | `44149f35b5ec3fa86b2436ac539cce85288dccca2ff27119d5de9ba0ffb4b48c` |
+| Auto-save deposit (session key) | `cc079254c176f57e97bf9e34d5ab93ae62edec3c84d4e3f8a93a9790fb837fef` |
+| Over-cap refused | `d6fbfdb9c8d564751e1108dd7b2a9f927cb08efcd9f7415988f2e0f719ce4933` |
+| Revoke session key | `5e6941b9b7ba64579655e5e0a50e5f6865a836cc761409bf3744fea1e246c133` |
+| Revoked key refused | `91b20d8f3299a4b6e153a47b82d4487fcace4a08b98a74ee4f91cd3f05672bf1` |

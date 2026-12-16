@@ -49,6 +49,7 @@ import {
   shortAddr,
   txUrl,
 } from "../ui";
+import { AutoSaveCard } from "../autosave-ui";
 
 export default function GoalDetail({ params }: { params: { id: string } }) {
   return (
@@ -392,6 +393,8 @@ function GoalDetailInner({ goalId }: { goalId: string }) {
                       : "Add support"}
               </button>
             </div>
+
+            <AutoSaveCard goal={goal} isOwner={isOwner} onChanged={() => void load()} />
 
             {/* ── family link + private ─────────────────────────────── */}
             {isOwner ? (

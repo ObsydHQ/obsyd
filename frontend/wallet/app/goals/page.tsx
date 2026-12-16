@@ -8,6 +8,12 @@ import { certificateHref } from "@/lib/share";
 import { IconShield } from "@/components/Icons";
 import { savedAddress } from "@/lib/wallet";
 import {
+  WEEKDAY_NAMES,
+  autoSaveStateLabel,
+  loadAutoSavePlan,
+  runDueAutoSaves,
+} from "@/lib/autosave";
+import {
   computeStreak,
   goalHref,
   isGoalVaultConfigured,
@@ -44,6 +50,7 @@ export default function Goals() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState("");
+  const [autoMsg, setAutoMsg] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -74,7 +81,15 @@ export default function Goals() {
 
   useEffect(() => {
     void load();
-  }, [load]);
+    // Opening Obsyd on/after save day runs due auto-saves once.
+    void runDueAutoSaves().then((results) => {
+      if (results.length > 0) {
+        setAutoMsg(results.map((r) => r.message).join(" "));
+        void load();
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const togglePrivate = (goal: Goal) => {
     const key = `${goal.asset}:${goal.id}`;
@@ -141,6 +156,10 @@ export default function Goals() {
             </button>
           </div>
         </div>
+
+        {autoMsg ? (
+          <MsgCard kind="good" title="Auto-save">{autoMsg}</MsgCard>
+        ) : null}
 
         {!configured ? (
           <>
@@ -231,6 +250,15 @@ export default function Goals() {
                       : "No saving streak yet — one save starts it."}
                   </span>
                 </div>
+
+                {(() => {
+                  const auto = loadAutoSavePlan(String(goal.id), goal.asset);
+                  return auto && auto.status !== "cancelled" && !goal.withdrawn ? (
+                    <p className="o-muted" style={{ margin: 0, fontSize: "0.82rem", lineHeight: 1.5 }}>
+                      Auto-save: {WEEKDAY_NAMES[auto.weekday]} · {autoSaveStateLabel(auto)}
+                    </p>
+                  ) : null;
+                })()}
 
                 <div className="o-row" style={{ flexWrap: "wrap" }}>
                   <Link href={goalHref(goal.id, goal.asset)} className="o-btn" style={{ flex: 1, textAlign: "center" }}>

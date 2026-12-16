@@ -14,6 +14,7 @@ import {
   Account,
   Address,
   Operation,
+  SorobanDataBuilder,
   TransactionBuilder,
   authorizeInvocation,
   hash,
@@ -167,51 +168,26 @@ export type PasskeySubmitResult = {
 };
 
 /**
- * Submit one contract call authorised by the passkey wallet.
+ * Submit one contract call authorised by the Obsyd wallet contract.
  *
- * `op` is the unsigned invoke operation (see callOp in lib/soroban.ts).
- * `relayer` is the device key: it pays the fee and signs the envelope, and
- * also signs any auth entry that belongs to itself. It cannot sign for the
- * wallet — that entry only gets the fingerprint assertion.
+ * `signWalletEntry` receives the exact host auth payload hash and returns
+ * the signature ScVal the wallet's `__check_auth` expects: a WebAuthn
+ * assertion for the owner passkey, or `Vec[session_id, ed25519_sig, nonce]`
+ * for a capped session key (auto-save). The relayer device key only pays
+ * the fee and signs the envelope; it has no power over the wallet.
  */
-export async function submitWithPasskey(input: {
+export async function submitWithWalletAuth(input: {
   relayer: Keypair;
-  walletAddress: string; // C… passkey wallet
-  credentialId: string; // base64url, from lib/passkey.ts
-  publicKeyHex: string; // 04‖X‖Y, 130 hex chars
+  walletAddress: string; // C… Obsyd wallet
   op: xdr.Operation;
+  signWalletEntry: (payload: Uint8Array) => Promise<xdr.ScVal>;
+  authFailureMessage?: string;
 }): Promise<PasskeySubmitResult> {
-  const { relayer, walletAddress, credentialId, publicKeyHex, op } = input;
-  if (typeof window === "undefined" || !("credentials" in navigator)) {
-    throw new Error("Fingerprint sign-in is not available in this browser.");
-  }
+  const { relayer, walletAddress, op, signWalletEntry } = input;
   if (!walletAddress.startsWith("C")) {
     throw new Error("Your saved wallet is not a passkey wallet. Open Settings → Passkeys to set one up.");
   }
-  if (!credentialId || !publicKeyHex) {
-    throw new Error("No passkey is saved on this device. Open Settings → Passkeys first.");
-  }
-  const publicKey = hexToBytes(publicKeyHex);
-  if (publicKey.length !== 65 || publicKey[0] !== 0x04) {
-    throw new Error("Saved passkey key is damaged. Register the passkey again in Settings → Passkeys.");
-  }
-
   const relayerPub = relayer.publicKey();
-
-  // The wallet tracks a per-passkey nonce; the assertion must carry the
-  // current one or __check_auth refuses it (replay protection).
-  let nonce: bigint;
-  try {
-    const raw = await readCall(relayerPub, walletAddress, "passkey_nonce", [
-      xdr.ScVal.scvBytes(publicKey),
-    ]);
-    nonce = BigInt(String(raw ?? "0"));
-  } catch {
-    throw new Error(
-      "Could not read your passkey wallet on-chain. Check your connection, and that the wallet was deployed in Settings → Passkeys.",
-    );
-  }
-
   const account = await horizon.loadAccount(relayerPub);
   const seq = account.sequenceNumber();
   const buildTx = (operation: xdr.Operation) =>
@@ -228,24 +204,25 @@ export async function submitWithPasskey(input: {
   if (!rpc.Api.isSimulationSuccess(sim1)) throw new Error(plainSimError(sim1));
   const entries = sim1.result?.auth ?? [];
 
-  const expiration = (await soroban.getLatestLedger()).sequence + 100;
+  // sim1.latestLedger, not getLatestLedger(): this SDK version cannot parse
+  // the protocol-30 ledger header XDR getLatestLedger returns on testnet.
+  const expiration = sim1.latestLedger + 100;
   const signedEntries: xdr.SorobanAuthorizationEntry[] = [];
   let walletEntry: xdr.SorobanAuthorizationEntry | null = null;
 
   for (const entry of entries) {
     const found = addressCreds(entry);
     if (!found) {
-      // Source-account credentials: the relayer envelope signature covers it.
       signedEntries.push(entry);
       continue;
     }
     const who = Address.fromScAddress(found.creds.address).toString();
     if (who === walletAddress) {
       if (walletEntry) {
-        throw new Error("This action asked for your fingerprint twice. Nothing was sent.");
+        throw new Error("This action asked for wallet approval twice. Nothing was sent.");
       }
       walletEntry = entry;
-      signedEntries.push(entry); // placeholder, replaced after the assertion
+      signedEntries.push(entry); // placeholder, replaced after signing
     } else if (who === relayerPub) {
       signedEntries.push(
         await authorizeInvocation({
@@ -262,69 +239,23 @@ export async function submitWithPasskey(input: {
     }
   }
   if (!walletEntry) {
-    throw new Error("This action did not ask for your fingerprint, so nothing was sent.");
+    throw new Error("This action did not ask for wallet approval, so nothing was sent.");
   }
 
-  // 2. Fingerprint: the challenge is the exact auth payload hash.
-  const payload = authPayload(walletEntry, expiration);
-  let assertion: PublicKeyCredential | null;
-  try {
-    assertion = (await navigator.credentials.get({
-      publicKey: {
-        challenge: payload as BufferSource,
-        rpId: window.location.hostname,
-        userVerification: "required",
-        timeout: 60000,
-        allowCredentials: [
-          { type: "public-key", id: fromB64url(credentialId) as BufferSource },
-        ],
-      },
-    })) as PublicKeyCredential | null;
-  } catch (err) {
-    const name = (err as { name?: string })?.name;
-    if (name === "NotAllowedError") {
-      throw new Error("Fingerprint check was cancelled or timed out. Nothing was sent. Try again.");
-    }
-    throw new Error("Fingerprint check failed on this device. Nothing was sent.");
-  }
-  if (!assertion) {
-    throw new Error("Fingerprint check was cancelled. Nothing was sent.");
-  }
-  const response = assertion.response as AuthenticatorAssertionResponse;
-  const signature = derToRawLowS(new Uint8Array(response.signature));
-
+  // 2. Sign the exact auth payload (fingerprint assertion or session key).
+  const signature = await signWalletEntry(authPayload(walletEntry, expiration));
   const found = addressCreds(walletEntry)!;
+  const creds = new xdr.SorobanAddressCredentials({
+    address: found.creds.address,
+    nonce: found.creds.nonce,
+    signatureExpirationLedger: expiration,
+    signature,
+  });
   const signedWalletEntry = new xdr.SorobanAuthorizationEntry({
     credentials:
       found.arm === "v2"
-        ? xdr.SorobanCredentials.sorobanCredentialsAddressV2(
-            new xdr.SorobanAddressCredentials({
-              address: found.creds.address,
-              nonce: found.creds.nonce,
-              signatureExpirationLedger: expiration,
-              signature: assertionScVal({
-                publicKey,
-                authData: new Uint8Array(response.authenticatorData),
-                clientDataJSON: new Uint8Array(response.clientDataJSON),
-                signature,
-                nonce,
-              }),
-            }),
-          )
-        : xdr.SorobanCredentials.sorobanCredentialsAddress(
-            new xdr.SorobanAddressCredentials({
-              address: found.creds.address,
-              nonce: found.creds.nonce,
-              signatureExpirationLedger: expiration,
-              signature: assertionScVal({
-                publicKey,
-                authData: new Uint8Array(response.authenticatorData),
-                clientDataJSON: new Uint8Array(response.clientDataJSON),
-                signature,
-                nonce,
-              }),
-            }),
-          ),
+        ? xdr.SorobanCredentials.sorobanCredentialsAddressV2(creds)
+        : xdr.SorobanCredentials.sorobanCredentialsAddress(creds),
     rootInvocation: walletEntry.rootInvocation,
   });
   const finalEntries = signedEntries.map((e) =>
@@ -333,7 +264,7 @@ export async function submitWithPasskey(input: {
 
   const body = op.body;
   if (body.type !== "invokeHostFunction") {
-    throw new Error("Only contract calls can be signed with your fingerprint here.");
+    throw new Error("Only contract calls can be signed here.");
   }
   const op2 = Operation.invokeHostFunction({
     func: body.invokeHostFunctionOp.hostFunction,
@@ -346,12 +277,23 @@ export async function submitWithPasskey(input: {
   const sim2 = await soroban.simulateTransaction(tx2);
   if (!rpc.Api.isSimulationSuccess(sim2)) {
     throw new Error(
-      `Your fingerprint was not accepted for this action. Nothing was sent. (${plainSimError(sim2)})`,
+      `${input.authFailureMessage || "Wallet approval was not accepted for this action. Nothing was sent."} (${plainSimError(sim2)})`,
     );
   }
 
-  // 4. Assemble with the simulated footprint/fee, relayer signs, submit.
-  const built = rpc.assembleTransaction(tx2, sim2).build();
+  // 4. Assemble, relayer signs, submit. Wallet auth bumps many entries'
+  //    TTLs and simulation underestimates the refundable rent (observed
+  //    live on testnet), so buffer the refundable resource fee — the unused
+  //    part is returned to the fee payer.
+  const builder = rpc.assembleTransaction(tx2, sim2);
+  if (builder.sorobanData) {
+    builder.setSorobanData(
+      new SorobanDataBuilder(builder.sorobanData)
+        .setResourceFee(builder.sorobanData.resourceFee + 300_000n)
+        .build(),
+    );
+  }
+  const built = builder.build();
   built.sign(relayer);
   const sent = await soroban.sendTransaction(built);
   if (sent.status === "ERROR") {
@@ -374,4 +316,86 @@ export async function submitWithPasskey(input: {
     ledger: done.ledger,
     returnValue: done.returnValue ? scValToNative(done.returnValue) : null,
   };
+}
+
+/**
+ * Submit one contract call authorised by the passkey wallet.
+ *
+ * `op` is the unsigned invoke operation (see callOp in lib/soroban.ts).
+ * `relayer` is the device key: it pays the fee and signs the envelope, and
+ * also signs any auth entry that belongs to itself. It cannot sign for the
+ * wallet — that entry only gets the fingerprint assertion.
+ */
+export async function submitWithPasskey(input: {
+  relayer: Keypair;
+  walletAddress: string; // C… passkey wallet
+  credentialId: string; // base64url, from lib/passkey.ts
+  publicKeyHex: string; // 04‖X‖Y, 130 hex chars
+  op: xdr.Operation;
+}): Promise<PasskeySubmitResult> {
+  const { relayer, walletAddress, credentialId, publicKeyHex, op } = input;
+  if (typeof window === "undefined" || !("credentials" in navigator)) {
+    throw new Error("Fingerprint sign-in is not available in this browser.");
+  }
+  if (!credentialId || !publicKeyHex) {
+    throw new Error("No passkey is saved on this device. Open Settings → Passkeys first.");
+  }
+  const publicKey = hexToBytes(publicKeyHex);
+  if (publicKey.length !== 65 || publicKey[0] !== 0x04) {
+    throw new Error("Saved passkey key is damaged. Register the passkey again in Settings → Passkeys.");
+  }
+
+  // The wallet tracks a per-passkey nonce; the assertion must carry the
+  // current one or __check_auth refuses it (replay protection).
+  let nonce: bigint;
+  try {
+    const raw = await readCall(relayer.publicKey(), walletAddress, "passkey_nonce", [
+      xdr.ScVal.scvBytes(publicKey),
+    ]);
+    nonce = BigInt(String(raw ?? "0"));
+  } catch {
+    throw new Error(
+      "Could not read your passkey wallet on-chain. Check your connection, and that the wallet was deployed in Settings → Passkeys.",
+    );
+  }
+
+  return submitWithWalletAuth({
+    relayer,
+    walletAddress,
+    op,
+    authFailureMessage: "Your fingerprint was not accepted for this action. Nothing was sent.",
+    signWalletEntry: async (payload) => {
+      let assertion: PublicKeyCredential | null;
+      try {
+        assertion = (await navigator.credentials.get({
+          publicKey: {
+            challenge: payload as BufferSource,
+            rpId: window.location.hostname,
+            userVerification: "required",
+            timeout: 60000,
+            allowCredentials: [
+              { type: "public-key", id: fromB64url(credentialId) as BufferSource },
+            ],
+          },
+        })) as PublicKeyCredential | null;
+      } catch (err) {
+        const name = (err as { name?: string })?.name;
+        if (name === "NotAllowedError") {
+          throw new Error("Fingerprint check was cancelled or timed out. Nothing was sent. Try again.");
+        }
+        throw new Error("Fingerprint check failed on this device. Nothing was sent.");
+      }
+      if (!assertion) {
+        throw new Error("Fingerprint check was cancelled. Nothing was sent.");
+      }
+      const response = assertion.response as AuthenticatorAssertionResponse;
+      return assertionScVal({
+        publicKey,
+        authData: new Uint8Array(response.authenticatorData),
+        clientDataJSON: new Uint8Array(response.clientDataJSON),
+        signature: derToRawLowS(new Uint8Array(response.signature)),
+        nonce,
+      });
+    },
+  });
 }

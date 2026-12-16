@@ -24,7 +24,7 @@ const exampleGoals = [
 
 const trustFacts = [
   { value: "Live", label: "GoalVault contract on Stellar testnet" },
-  { value: "152", label: "Automated tests passing (59 contract + 93 app)" },
+  { value: "166", label: "Automated tests passing (59 contract + 107 app)" },
   { value: "MIT", label: "Open-source. Anybody can read the code" },
   { value: "0", label: "Seed phrases to write down or lose" },
 ];
@@ -40,7 +40,7 @@ const journey = [
   },
   {
     title: "Save small-small in GoalVault",
-    text: "Open a locked box for rent, school fees, or your business — in XLM or practice USDC dollars, with ready templates and a weekly reminder. Share a support link or QR code and family can add money too — with their Varial (formerly Freighter) wallet or a free test wallet — but only you can ever take money out.",
+    text: "Open a locked box for rent, school fees, or your business — in XLM or practice USDC dollars, with ready templates, a weekly reminder, and auto-save: approve a capped temporary key with your fingerprint and the weekly save runs when you open Obsyd on save day. Share a support link or QR code and family can add money too — with their Varial (formerly Freighter) wallet or a free test wallet — but only you can ever take money out.",
   },
   {
     title: "Open the box with your fingerprint",
@@ -75,7 +75,7 @@ const faqs = [
   },
   {
     q: "What is a session key, in simple words?",
-    a: "Sometimes an app needs to do small things for you without asking for your fingerprint every time. A session key is a temporary key you give that app, with a spending limit for each token and an expiry time. It is like giving a trusted person a small amount of cash for one errand — not your whole wallet. It cannot change your wallet's security settings, and when it expires, it stops working.",
+    a: "Sometimes an app needs to do small things for you without asking for your fingerprint every time. A session key is a temporary key you give that app, with a spending limit for each token and an expiry time. GoalVault auto-save uses one: your fingerprint approves a weekly cap, the temporary key saves on save day when you open Obsyd, and it expires in 7 days unless you renew. It is like giving a trusted person a small amount of cash for one errand — not your whole wallet. It cannot change your wallet's security settings, and you can revoke it any time.",
   },
 ];
 
@@ -531,14 +531,14 @@ export default function LandingPage() {
               <span className="o-pill">Example</span>
             </div>
             <div className="o-mock-rows">
-              <div><span>Given to</span><strong>One app, one job</strong></div>
-              <div><span>Spend limit</span><strong>20 XLM / day</strong></div>
+              <div><span>Given to</span><strong>GoalVault auto-save</strong></div>
+              <div><span>Spend limit</span><strong>5 XLM / week</strong></div>
               <div><span>Expires</span><strong>In 7 days</strong></div>
               <div><span>Can change security?</span><strong className="o-good">Never</strong></div>
             </div>
-            <span className="o-label" style={{ marginTop: 18, display: "block" }}>Used today · 6 of 20 XLM</span>
-            <div className="o-goal-bar" role="img" aria-label="Session key used 30% of its daily limit">
-              <span style={{ width: "30%" }} />
+            <span className="o-label" style={{ marginTop: 18, display: "block" }}>Used this week · 5 of 5 XLM</span>
+            <div className="o-goal-bar" role="img" aria-label="Session key used 100% of its weekly limit">
+              <span style={{ width: "100%" }} />
             </div>
             <p className="o-mock-note">
               When the limit is reached, the contract says no — even if the app asks nicely.
@@ -622,6 +622,7 @@ export default function LandingPage() {
                   "Rent, school, business and emergency templates with weekly reminders",
                   "Family support link + QR code: they can add money with Varial or a free test wallet, never remove it",
                   "Save helper tells you the weekly amount; miss a week and it adjusts",
+                  "Auto-save every week with a capped temporary key — fingerprint approves, cap and expiry enforced on-chain",
                   "Dollar estimate from the Reflector oracle — estimate only, clearly labelled",
                   "Emergency unlock with a 24-hour wait you can cancel",
                   "Shareable goal certificate when you finish — proof, not just a badge",
