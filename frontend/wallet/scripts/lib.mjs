@@ -11,9 +11,25 @@ export const TOKEN_WASM = "263d165c1a1bf5a0dddbd0f21744a55cd8cacedf96ade78f53c57
 
 export const server = new rpc.Server("https://soroban-testnet.stellar.org", { allowHttp: false });
 const horizon = new Horizon.Server("https://horizon-testnet.stellar.org", { allowHttp: false });
+
+// Reused keep-alive sockets to the testnet endpoints can be closed by the
+// other side between calls ("fetch failed: other side closed"), so retry
+// idempotent reads/sims a few times. Never use this for sendTransaction.
+export async function retry(fn, tries = 6) {
+  let last;
+  for (let i = 0; i < tries; i++) {
+    try { return await fn(); } catch (e) {
+      last = e;
+      if (!/fetch failed|other side closed|ECONNRESET|socket/i.test(String(e?.message || e))) throw e;
+      await new Promise((r) => setTimeout(r, 800 * (i + 1)));
+    }
+  }
+  throw last;
+}
+
 // Load the source account via Horizon (its sequence convention is the one
 // TransactionBuilder expects; the Soroban RPC getAccount caused tx_bad_seq).
-export const loadAccount = (pub) => horizon.loadAccount(pub);
+export const loadAccount = (pub) => retry(() => horizon.loadAccount(pub));
 
 export const addr = (s) => new Address(s).toScVal();
 export const u32 = (n) => nativeToScVal(n, { type: "u32" });
@@ -23,7 +39,7 @@ export const str = (s) => nativeToScVal(s, { type: "string" });
 export const vecAddr = (list) => nativeToScVal(list.map((a) => a), { type: "vec", elem: { type: "address" } });
 
 export async function fund(pub) {
-  await fetch(`https://friendbot.stellar.org?addr=${encodeURIComponent(pub)}`);
+  await retry(() => fetch(`https://friendbot.stellar.org?addr=${encodeURIComponent(pub)}`));
   await new Promise((r) => setTimeout(r, 3500));
 }
 
@@ -34,9 +50,11 @@ export async function submitOp(kp, op, { readCreated = false, returnValue = fals
   const origSeq = account.sequenceNumber();
   const tx = new TransactionBuilder(new Account(pub, origSeq), { fee: "100", networkPassphrase: NP })
     .addOperation(op).setTimeout(120).build();
-  const sim = await server.simulateTransaction(tx);
+  const sim = await retry(() => server.simulateTransaction(tx));
   if (!rpc.Api.isSimulationSuccess(sim)) throw new Error("sim: " + String(sim.error).split("\n")[0]);
-  const validUntil = (await server.getLatestLedger()).sequence + 60;
+  // sim.latestLedger, not getLatestLedger(): this SDK version cannot parse
+  // the protocol-30 ledger header XDR getLatestLedger returns on testnet.
+  const validUntil = sim.latestLedger + 60;
   const signed = [];
   for (const e of (sim.auth || [])) {
     signed.push(await authorizeInvocation({ signer: kp, validUntilLedgerSeq: validUntil, invocation: e.invocation(), networkPassphrase: NP }));
@@ -46,11 +64,14 @@ export async function submitOp(kp, op, { readCreated = false, returnValue = fals
     .addOperation(op2).setTimeout(120).build();
   const built = rpc.assembleTransaction(tx2, sim).build();
   built.sign(kp);
-  const res = await server.sendTransaction(built);
+  // If the send response is lost to a dead socket the tx may still have
+  // landed; resubmitting the identical signed tx is safe (same hash, the
+  // network rejects the duplicate), so retry the send on fetch failure.
+  const res = await retry(() => server.sendTransaction(built));
   let done = res;
   for (let i = 0; i < 25 && (done.status === "PENDING" || done.status === "NOT_FOUND" || done.status === undefined); i++) {
     await new Promise((r) => setTimeout(r, 1200));
-    done = await server.getTransaction(res.hash);
+    done = await retry(() => server.getTransaction(res.hash));
   }
   const ok = done.status === "SUCCESS" || done.successful === true;
   if (!ok) {
@@ -137,7 +158,7 @@ export async function readCall(pub, contractId, method, args = []) {
   const account = await loadAccount(pub);
   const tx = new TransactionBuilder(account, { fee: "100", networkPassphrase: NP })
     .addOperation(new Contract(contractId).call(method, ...args)).setTimeout(60).build();
-  const sim = await server.simulateTransaction(tx);
+  const sim = await retry(() => server.simulateTransaction(tx));
   if (!rpc.Api.isSimulationSuccess(sim)) throw new Error("sim: " + String(sim.error).split("\n")[0]);
   const rv = sim.result?.retval ?? sim.results?.[0]?.retval;
   return rv ? scValToNative(rv) : null;

@@ -1,0 +1,261 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { WalletFrame } from "@/components/WalletFrame";
+import { IconShield } from "@/components/Icons";
+import { savedAddress } from "@/lib/wallet";
+import {
+  computeStreak,
+  isGoalVaultConfigured,
+  listGoals,
+  loadGoalMeta,
+  loadHideAmounts,
+  progressPct,
+  saveGoalMeta,
+  saveHideAmounts,
+  supportLink,
+  weeklyPlan,
+  type Goal,
+  type GoalMeta,
+} from "@/lib/goalvault";
+import {
+  ContractNotSetCard,
+  MsgCard,
+  ProgressBar,
+  RoundUpDemo,
+  SaveHelperDemo,
+  copyText,
+  fmtDate,
+  fmtXlm,
+} from "./ui";
+
+export default function Goals() {
+  const configured = isGoalVaultConfigured();
+  const [owner, setOwner] = useState("");
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [metas, setMetas] = useState<Record<string, GoalMeta>>({});
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  const [hideAmounts, setHideAmounts] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    const me = savedAddress();
+    setOwner(me);
+    setHideAmounts(loadHideAmounts());
+    if (!configured) {
+      setLoading(false);
+      return;
+    }
+    if (!me) {
+      setLoading(false);
+      return;
+    }
+    try {
+      const list = await listGoals(me);
+      setGoals(list);
+      const m: Record<string, GoalMeta> = {};
+      for (const g of list) m[String(g.id)] = loadGoalMeta(g.id);
+      setMetas(m);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load your goals.");
+    } finally {
+      setLoading(false);
+    }
+  }, [configured]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const togglePrivate = (goal: Goal) => {
+    const next = saveGoalMeta(goal.id, {
+      privateGoal: !metas[String(goal.id)]?.privateGoal,
+    });
+    setMetas((prev) => ({ ...prev, [String(goal.id)]: next }));
+  };
+
+  const toggleHideAmounts = () => {
+    const next = !hideAmounts;
+    setHideAmounts(next);
+    saveHideAmounts(next);
+  };
+
+  const copySupport = async (goal: Goal) => {
+    const link = supportLink(
+      window.location.origin,
+      goal.id,
+      !!metas[String(goal.id)]?.privateGoal,
+    );
+    const ok = await copyText(link);
+    setCopied(ok ? String(goal.id) : `manual:${link}`);
+  };
+
+  const nowSecs = Math.floor(Date.now() / 1000);
+
+  return (
+    <WalletFrame title="Goals">
+      <div className="o-stack">
+        <div className="o-card o-stack" style={{ gap: 10 }}>
+          <div className="o-row">
+            <span
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: "50%",
+                display: "grid",
+                placeItems: "center",
+                background: "var(--accent-soft)",
+                color: "var(--accent-hi)",
+                flexShrink: 0,
+              }}
+            >
+              <IconShield width={18} height={18} />
+            </span>
+            <div>
+              <div style={{ fontWeight: 700 }}>Your money. Your locked box.</div>
+              <div className="o-muted" style={{ fontSize: "0.82rem", lineHeight: 1.5 }}>
+                Save toward a target. The box stays locked until your date.
+                Only your fingerprint opens it. Family can add, never remove.
+              </div>
+            </div>
+          </div>
+          <div className="o-row">
+            <Link href="/goals/new" className="o-btn o-btn-primary" style={{ flex: 1, textAlign: "center" }}>
+              New goal
+            </Link>
+            <button className="o-btn" onClick={toggleHideAmounts} aria-pressed={hideAmounts}>
+              {hideAmounts ? "Show amounts" : "Hide amounts"}
+            </button>
+          </div>
+        </div>
+
+        {!configured ? (
+          <>
+            <ContractNotSetCard />
+            <SaveHelperDemo />
+            <RoundUpDemo />
+          </>
+        ) : !owner ? (
+          <MsgCard kind="info" title="Load your wallet first">
+            Open <Link href="/dashboard" style={{ color: "var(--accent-hi)" }}>Home</Link> to
+            load a wallet, or set up your fingerprint wallet in{" "}
+            <Link href="/settings/passkeys" style={{ color: "var(--accent-hi)" }}>
+              Settings → Passkeys
+            </Link>
+            . Then your goals will show here.
+          </MsgCard>
+        ) : loading ? (
+          <div className="o-card o-muted">Loading your goals…</div>
+        ) : error ? (
+          <>
+            <MsgCard kind="bad" title="Could not load goals">{error}</MsgCard>
+            <button className="o-btn o-btn-block" onClick={() => void load()}>
+              Try again
+            </button>
+          </>
+        ) : goals.length === 0 ? (
+          <>
+            <MsgCard kind="info" title="No goals yet">
+              Make your first locked box — rent, school fees, a new phone.
+              Pick a target and a date. Small weekly steps get you there.
+            </MsgCard>
+            <SaveHelperDemo />
+          </>
+        ) : (
+          goals.map((goal) => {
+            const meta = metas[String(goal.id)] ?? {};
+            const isPrivate = !!meta.privateGoal;
+            const hidden = hideAmounts || (isPrivate && !revealed[String(goal.id)]);
+            const streak = computeStreak(meta.depositDates ?? [], Date.now());
+            const plan = weeklyPlan(goal.target, goal.balance, goal.unlockAt, nowSecs);
+            const pct = progressPct(goal);
+            return (
+              <div key={String(goal.id)} className="o-card o-stack" style={{ gap: 12 }}>
+                <div className="o-between">
+                  <Link href={`/goals/${goal.id}`} style={{ fontWeight: 700, fontSize: "1.02rem" }}>
+                    {hidden && isPrivate ? "Private goal" : goal.name}
+                  </Link>
+                  <span className="o-pill">
+                    {goal.withdrawn
+                      ? "Opened"
+                      : nowSecs >= goal.unlockAt
+                        ? "Ready to open"
+                        : `Locked · ${fmtDate(goal.unlockAt)}`}
+                  </span>
+                </div>
+
+                <div className="o-between" style={{ fontSize: "0.9rem" }}>
+                  <span>
+                    <strong>{fmtXlm(goal.balance, hidden)}</strong>{" "}
+                    <span className="o-muted">of {fmtXlm(goal.target, hidden)}</span>
+                  </span>
+                  {!hidden ? <span className="o-muted">{Math.floor(pct)}%</span> : null}
+                </div>
+                {!hidden ? <ProgressBar pct={pct} /> : null}
+
+                {!goal.withdrawn && !hidden ? (
+                  <p className="o-muted" style={{ margin: 0, fontSize: "0.82rem", lineHeight: 1.5 }}>
+                    {plan.note}
+                  </p>
+                ) : null}
+
+                <div className="o-between" style={{ fontSize: "0.82rem" }}>
+                  <span className="o-muted">
+                    {streak.currentWeeks > 0
+                      ? `Saving streak: ${streak.currentWeeks} ${streak.currentWeeks === 1 ? "week" : "weeks"}${streak.savedThisWeek ? " · saved this week" : " · save this week to keep it"}`
+                      : "No saving streak yet — one save starts it."}
+                  </span>
+                </div>
+
+                <div className="o-row" style={{ flexWrap: "wrap" }}>
+                  <Link href={`/goals/${goal.id}`} className="o-btn" style={{ flex: 1, textAlign: "center" }}>
+                    Open goal
+                  </Link>
+                  <button className="o-btn" onClick={() => void copySupport(goal)}>
+                    {copied === String(goal.id) ? "Link copied" : "Family link"}
+                  </button>
+                  {isPrivate ? (
+                    <button
+                      className="o-btn o-btn-ghost"
+                      onClick={() =>
+                        setRevealed((prev) => ({
+                          ...prev,
+                          [String(goal.id)]: !prev[String(goal.id)],
+                        }))
+                      }
+                    >
+                      {revealed[String(goal.id)] ? "Hide" : "Show"}
+                    </button>
+                  ) : null}
+                  <button
+                    className="o-btn o-btn-ghost"
+                    onClick={() => togglePrivate(goal)}
+                    aria-pressed={isPrivate}
+                  >
+                    {isPrivate ? "Private: on" : "Make private"}
+                  </button>
+                </div>
+                {copied.startsWith("manual:") ? (
+                  <p className="o-muted o-mono" style={{ margin: 0, fontSize: "0.72rem", wordBreak: "break-all" }}>
+                    Copy this link: {copied.slice("manual:".length)}
+                  </p>
+                ) : null}
+                {isPrivate ? (
+                  <p className="o-muted" style={{ margin: 0, fontSize: "0.74rem", lineHeight: 1.5 }}>
+                    Private hides the name and balance in this app and in the
+                    family link only. On-chain data is public.
+                  </p>
+                ) : null}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </WalletFrame>
+  );
+}
