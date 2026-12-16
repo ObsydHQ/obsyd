@@ -17,8 +17,8 @@ export default function Recover() {
             <IconShield width={20} height={20} />
           </span>
           <div className="o-muted" style={{ fontSize: "0.88rem" }}>
-            Recover with the passkey already registered on this device, or via your
-            guardians. There is no seed phrase to type.
+            Guardian recovery is ready in the contract, but this screen is not wired
+            to it yet. It cannot restore a wallet today — do not rely on it.
           </div>
         </div>
 
@@ -28,14 +28,14 @@ export default function Recover() {
         </label>
 
         <button className="o-btn o-btn-primary o-btn-block" onClick={() => addr && setStep("found")}>
-          Verify passkey to restore
+          Preview recovery screen
         </button>
 
         {step === "found" ? (
           <div className="o-card" style={{ borderLeft: "3px solid var(--good)" }}>
-            <div style={{ fontWeight: 700 }}>Passkey recognized (mock)</div>
+            <div style={{ fontWeight: 700 }}>Preview only — nothing was verified</div>
             <div className="o-muted" style={{ fontSize: "0.86rem", marginTop: 4 }}>
-              On-chain signer verification runs in the integration phase.
+              No passkey was checked and no wallet was restored. Real guardian recovery is roadmap work.
             </div>
             <Link href="/dashboard" className="o-btn o-btn-block" style={{ marginTop: 12 }}>Go to dashboard</Link>
           </div>

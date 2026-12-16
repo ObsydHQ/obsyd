@@ -75,9 +75,18 @@ Judges: only hackathon-time work should score, so here is the honest split.
   on-chain privacy.
 - **Round-up save:** demo button only ("you spent 9.60, save 0.40"). It
   needs a real spending source to be real, and is labelled demo in the app.
-- **Cash out to naira:** demo/roadmap only. Real naira cash-out needs a
-  licensed partner and KYC. There is no partner yet, and we do not invent
-  one.
+- **Cash in / cash out:** practice only, through Stellar's public test
+  anchor (`testanchor.stellar.org`) using SEP-1 discovery, SEP-10 login and
+  SEP-24 interactive windows (app screen `/cash`, assets USDC/XLM/SRT,
+  limits 1-10). No real cash moves and there is no naira yet. Real naira
+  cash-out needs a licensed partner and KYC; there is no partner yet, and
+  we do not invent one. MoneyGram Ramps is roadmap only (partner approval
+  required). Proof: `frontend/wallet/scripts/anchor-live.mjs` +
+  `anchor-proof.json` — 8/8 checks (discovery, info, trustline, SEP-10,
+  deposit + withdraw initiation, status read-back). The interactive window
+  itself needs a human in a browser; completion is not faked in the script.
+  Obsyd also serves its own SEP-1 file at `/.well-known/stellar.toml`
+  (wallet, not an anchor or issuer).
 - **Emergency demo wait:** a goal created with the demo option waits
   60 seconds instead of 24 hours, labelled in the app. The contract takes
   the wait per goal; the app default is 24 hours.
@@ -202,3 +211,5 @@ node frontend/wallet/scripts/goalvault-live.mjs
 5. Request emergency unlock: wait starts (60s on a demo goal, labelled;
    24h real). Cancel works during the wait. Or wait for the date.
 6. Open with fingerprint. Money goes to the owner wallet. Certificate shows.
+7. Cash out practice: `/cash` -> Cash out -> anchor window -> send practice
+   money to the anchor when it asks. Status updates in the app.
