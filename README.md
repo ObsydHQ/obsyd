@@ -17,13 +17,14 @@ Alongside it: session keys with per-token spend caps, timelocked guardian
 recovery, and atomic `approve` + `swap` batching.
 
 What is finished and what is not, stated plainly: the contracts are written,
-tested (50 unit tests over real P-256 / ed25519 signatures) and **proven on
-testnet** — a passkey created in a real browser authorised a payment out of a
-deployed `obsyd_account` with no other key involved (see
-[Proven on testnet](#proven-on-testnet)). The **app** is not wired to them yet:
-the testnet account it funds today is still a device keypair. The custody
-boundary below is real either way, and every screen that is still mock says so
-on screen.
+tested and **proven on testnet** — a passkey created in a real browser
+authorised a payment out of a deployed `obsyd_account` with no other key
+involved (see [Proven on testnet](#proven-on-testnet)). The **app is wired
+to them**: create a wallet with your fingerprint on the landing page,
+then use the dashboard, send/receive, swap, contacts, settings and
+GoalVault savings (XLM and USDC dollar boxes) on phone or desktop web
+view. A labelled device-key fallback remains for trying the app without a
+passkey. Every screen that is still mock or demo says so on screen.
 
 ## Proven on testnet
 
@@ -57,13 +58,11 @@ periodically, so the links above will eventually go dead — rerun the script.
 - **Contracts (Rust / Soroban)** — passkey account + factory, 50 unit tests
   built on genuine P-256 / ed25519 signatures, plus a live testnet proof. See
   [`docs/PASSKEY_CONTRACT.md`](./docs/PASSKEY_CONTRACT.md).
-- **Passkey registration** — Settings → Passkeys creates a real WebAuthn
-  credential (Face ID / fingerprint / Windows Hello) and derives the wallet's
-  identity from its P-256 public key (`sha256` → `obsyd_…`). Deploying that
-  identity on-chain through `obsyd_factory` — so the identity *is* the account,
-  with an address knowable before it exists — is the next phase and is labelled
-  as such in the UI; today the account that holds testnet funds is a classic
-  ed25519 key the contract replaces.
+- **Passkey wallet** — create a wallet with Face ID / fingerprint / Windows
+  Hello from the landing page or Settings → Passkeys. The credential's P-256
+  key is the wallet; GoalVault goals owned by it open only with that
+  fingerprint. Dashboard balances for the contract wallet are read from the
+  XLM/USDC SACs.
 - **Dashboard** — live testnet balances and activity from Horizon.
 - **Send** — passkey step-up, transaction built **unsigned** by the API, signed on
   the device, relayed to the network.
@@ -73,11 +72,12 @@ periodically, so the links above will eventually go dead — rerun the script.
 - **Recovery** — guardian-based and timelocked **in the contract**
   (`begin_recovery` → quorum of `require_auth`ed guardians → session revocation).
   The restore screen is still a mock and does not reach the chain yet.
-- **Receive / Contacts / Settings** — the receiving address and the
-  passkey-derived identity, copy-to-clipboard, saved recipients, network and
-  passkey management. The QR is a placeholder box, not a rendered code — an
-  address you cannot scan is a small lie, so it is marked as unfinished here
-  rather than claimed.
+- **Receive / Contacts / Settings** — receive address with QR code,
+  copy-to-clipboard, saved recipients, network and passkey management.
+- **GoalVault savings** — locked goal boxes in XLM or USDC (test USDC =
+  practice dollars), templates, weekly save helper and calendar reminder,
+  family support link (add-only), 24-hour emergency wait, certificate.
+  See the GoalVault section below and `docs/GOALVAULT.md`.
 
 > Not in this build: the AI agent, shielded sends, vault, multisig, NFTs, pool
 > management, bills, dApp/WalletConnect bridges.
@@ -188,8 +188,9 @@ the lock date is refused by the contract, and an emergency open must wait
 your money — low risk by design.
 
 Obsyd's passkey account and factory are the pre-existing foundation;
-GoalVault's savings contract (`contracts/goal_vault`), goal screens, and
-in-app fingerprint signing are the new hackathon work. What is demo or
+GoalVault's savings contract (`contracts/goal_vault`, XLM + USDC instances),
+goal screens, templates/reminders, and in-app fingerprint signing are the
+new hackathon work. What is demo or
 unfinished (round-up, naira cash-out, private-goal limits) is stated
 plainly in [`docs/GOALVAULT.md`](./docs/GOALVAULT.md), with run
 instructions and the demo flow. Open `/goals` in the app to try it.

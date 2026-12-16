@@ -15,9 +15,12 @@
 // - Naira cash-out is demo / roadmap only. There is no payout partner yet.
 // - Emergency opening waits the full wait chosen at creation (24 hours by
 //   default; the 60-second choice is a labelled demo wait).
+import { Asset, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { config } from "./config";
 import {
+  NETWORK_PASSPHRASE,
   ONE,
+  horizon,
   addr,
   callOp,
   fromUnits,
@@ -36,8 +39,11 @@ export { fromUnits, toUnits };
 
 // ── types ───────────────────────────────────────────────────────────────────
 
+export type GoalAsset = "XLM" | "USDC";
+
 export type Goal = {
   id: bigint;
+  asset: GoalAsset;
   owner: string;
   name: string;
   target: bigint; // stroops
@@ -51,6 +57,7 @@ export type Goal = {
 
 export type Certificate = {
   goalId: bigint;
+  asset: GoalAsset;
   owner: string;
   name: string;
   target: bigint;
@@ -73,21 +80,30 @@ export const EMERGENCY_WAIT_DEMO_SECS = 60;
 
 // ── contract configuration ──────────────────────────────────────────────────
 
-export function goalVaultContractId(): string {
-  return (config.goalVaultContract || "").trim();
+export function goalVaultContractId(asset: GoalAsset = "XLM"): string {
+  const raw =
+    asset === "USDC" ? config.goalVaultUsdcContract : config.goalVaultContract;
+  return (raw || "").trim();
 }
 
-export function isGoalVaultConfigured(): boolean {
-  return /^C[A-Z2-7]{55}$/.test(goalVaultContractId());
+export function isGoalVaultConfigured(asset: GoalAsset = "XLM"): boolean {
+  return /^C[A-Z2-7]{55}$/.test(goalVaultContractId(asset));
 }
 
-function requireContract(): string {
-  if (!isGoalVaultConfigured()) {
+/** Parse an asset coming from a link (?asset=usdc). Anything else is XLM. */
+export function parseGoalAsset(v: string | null | undefined): GoalAsset {
+  return v?.toLowerCase() === "usdc" ? "USDC" : "XLM";
+}
+
+function requireContract(asset: GoalAsset = "XLM"): string {
+  if (!isGoalVaultConfigured(asset)) {
     throw new Error(
-      "GoalVault contract is not set yet, so goals cannot be created or opened on-chain. This is a setup step, not a problem with your money.",
+      asset === "USDC"
+        ? "The USDC goal box is not set up yet, so dollar goals cannot be created or opened on-chain. XLM goals still work. This is a setup step, not a problem with your money."
+        : "GoalVault contract is not set yet, so goals cannot be created or opened on-chain. This is a setup step, not a problem with your money.",
     );
   }
-  return goalVaultContractId();
+  return goalVaultContractId(asset);
 }
 
 // ── pure helpers (unit-tested) ──────────────────────────────────────────────
@@ -115,6 +131,7 @@ export function weeklyPlan(
   balance: bigint,
   unlockAtSecs: number,
   nowSecs: number,
+  asset: GoalAsset = "XLM",
 ): WeeklyPlan {
   const remaining = target > balance ? target - balance : 0n;
   const secsLeft = unlockAtSecs - nowSecs;
@@ -141,7 +158,7 @@ export function weeklyPlan(
       perWeekIfMissOneWeek: remaining,
       done: false,
       overdue: true,
-      note: `Unlock day is here and you are ${fromUnits(remaining)} XLM short of the target. You can still open the box, or keep saving first.`,
+      note: `Unlock day is here and you are ${fromUnits(remaining)} ${asset} short of the target. You can still open the box, or keep saving first.`,
     };
   }
   const perWeek = ceilDiv(remaining, weeksLeft);
@@ -150,8 +167,8 @@ export function weeklyPlan(
   const weekWord = weeksLeft === 1 ? "week" : "weeks";
   const note =
     weeksLeft === 1
-      ? `Save ${fromUnits(perWeek)} XLM this last week to reach your target.`
-      : `Save ${fromUnits(perWeek)} XLM each week for ${weeksLeft} ${weekWord}. If you miss one week, it becomes ${fromUnits(perWeekIfMissOneWeek)} XLM each week after that — no penalty, just a bigger step.`;
+      ? `Save ${fromUnits(perWeek)} ${asset} this last week to reach your target.`
+      : `Save ${fromUnits(perWeek)} ${asset} each week for ${weeksLeft} ${weekWord}. If you miss one week, it becomes ${fromUnits(perWeekIfMissOneWeek)} ${asset} each week after that — no penalty, just a bigger step.`;
   return {
     weeksLeft,
     remaining,
@@ -238,10 +255,20 @@ export function supportLink(
   origin: string,
   goalId: bigint | number | string,
   privateGoal: boolean,
+  asset: GoalAsset = "XLM",
 ): string {
   const base = origin.replace(/\/+$/, "");
   const id = encodeURIComponent(String(goalId));
-  return `${base}/support/${id}${privateGoal ? "?private=1" : ""}`;
+  const params = new URLSearchParams();
+  if (asset === "USDC") params.set("asset", "usdc");
+  if (privateGoal) params.set("private", "1");
+  const qs = params.toString();
+  return `${base}/support/${id}${qs ? `?${qs}` : ""}`;
+}
+
+/** Link to a goal inside the app, carrying its asset. */
+export function goalHref(goalId: bigint | number | string, asset: GoalAsset): string {
+  return `/goals/${goalId}${asset === "USDC" ? "?asset=usdc" : ""}`;
 }
 
 export function progressPct(goal: Pick<Goal, "target" | "balance">): number {
@@ -324,10 +351,11 @@ function asRecord(v: unknown): Record<string, unknown> {
   return v as Record<string, unknown>;
 }
 
-export function parseGoal(raw: unknown): Goal {
+export function parseGoal(raw: unknown, asset: GoalAsset = "XLM"): Goal {
   const r = asRecord(raw);
   return {
     id: asBigInt(r.id),
+    asset,
     owner: String(r.owner ?? ""),
     name: String(r.name ?? ""),
     target: asBigInt(r.target),
@@ -340,11 +368,12 @@ export function parseGoal(raw: unknown): Goal {
   };
 }
 
-export function parseCertificate(raw: unknown): Certificate | null {
+export function parseCertificate(raw: unknown, asset: GoalAsset = "XLM"): Certificate | null {
   if (raw === null || raw === undefined) return null;
   const r = asRecord(raw);
   return {
     goalId: asBigInt(r.goal_id),
+    asset,
     owner: String(r.owner ?? ""),
     name: String(r.name ?? ""),
     target: asBigInt(r.target),
@@ -366,16 +395,23 @@ export type GoalMeta = {
   certificateTxHash?: string;
 };
 
-const metaKey = (goalId: bigint | number | string) =>
+const metaKey = (goalId: bigint | number | string, asset: GoalAsset = "XLM") =>
+  `goalvault.meta.${asset}.${String(goalId)}`;
+const legacyMetaKey = (goalId: bigint | number | string) =>
   `goalvault.meta.${String(goalId)}`;
 const HIDE_AMOUNTS_KEY = "goalvault.hideAmounts";
 
 const hasWindow = () => typeof window !== "undefined";
 
-export function loadGoalMeta(goalId: bigint | number | string): GoalMeta {
+export function loadGoalMeta(
+  goalId: bigint | number | string,
+  asset: GoalAsset = "XLM",
+): GoalMeta {
   if (!hasWindow()) return {};
   try {
-    const raw = localStorage.getItem(metaKey(goalId));
+    const raw =
+      localStorage.getItem(metaKey(goalId, asset)) ??
+      (asset === "XLM" ? localStorage.getItem(legacyMetaKey(goalId)) : null);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as GoalMeta;
     return parsed && typeof parsed === "object" ? parsed : {};
@@ -387,11 +423,12 @@ export function loadGoalMeta(goalId: bigint | number | string): GoalMeta {
 export function saveGoalMeta(
   goalId: bigint | number | string,
   patch: Partial<GoalMeta>,
+  asset: GoalAsset = "XLM",
 ): GoalMeta {
-  const next = { ...loadGoalMeta(goalId), ...patch };
+  const next = { ...loadGoalMeta(goalId, asset), ...patch };
   if (hasWindow()) {
     try {
-      localStorage.setItem(metaKey(goalId), JSON.stringify(next));
+      localStorage.setItem(metaKey(goalId, asset), JSON.stringify(next));
     } catch {
       // Storage full/blocked: metadata is a nicety, never block saving.
     }
@@ -402,10 +439,11 @@ export function saveGoalMeta(
 export function recordDepositDate(
   goalId: bigint | number | string,
   when: Date = new Date(),
+  asset: GoalAsset = "XLM",
 ): void {
-  const meta = loadGoalMeta(goalId);
+  const meta = loadGoalMeta(goalId, asset);
   const dates = [...(meta.depositDates ?? []), when.toISOString()].slice(-400);
-  saveGoalMeta(goalId, { depositDates: dates });
+  saveGoalMeta(goalId, { depositDates: dates }, asset);
 }
 
 export function loadHideAmounts(): boolean {
@@ -414,6 +452,110 @@ export function loadHideAmounts(): boolean {
 
 export function saveHideAmounts(hide: boolean): void {
   if (hasWindow()) localStorage.setItem(HIDE_AMOUNTS_KEY, hide ? "1" : "0");
+}
+
+
+// ── goal templates + reminders (no backend, no fake push) ──────────────────
+
+export type GoalTemplate = {
+  id: string;
+  label: string;
+  name: string;
+  asset: GoalAsset;
+  target: string; // human amount, editable
+  weeks: number;
+  blurb: string;
+};
+
+export const GOAL_TEMPLATES: GoalTemplate[] = [
+  { id: "rent", label: "Rent", name: "Rent", asset: "USDC", target: "300", weeks: 26,
+    blurb: "Save small-small for rent, in steady dollars." },
+  { id: "school", label: "School fees", name: "School fees", asset: "USDC", target: "200", weeks: 16,
+    blurb: "Fees ready before term starts. Family can help." },
+  { id: "business", label: "Business", name: "Business", asset: "XLM", target: "500", weeks: 26,
+    blurb: "Stock, tools, or a new shop step." },
+  { id: "emergency", label: "Emergency", name: "Emergency fund", asset: "USDC", target: "100", weeks: 12,
+    blurb: "A safety cushion. Emergency opening waits 24 hours." },
+];
+
+/** Is today the weekly save day (Friday) and no save yet this week? */
+export function isSaveDay(datesISO: string[], now: Date = new Date()): boolean {
+  if (now.getDay() !== 5) return false; // Friday
+  return !computeStreak(datesISO, now).savedThisWeek;
+}
+
+const icsDate = (d: Date) =>
+  d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+
+/**
+ * Weekly calendar reminder file (.ics). The phone calendar does the
+ * reminding — Obsyd has no server and sends no push notifications.
+ */
+export function weeklyReminderIcs(input: {
+  goalName: string;
+  perWeekLabel: string;
+  unlockAtSecs: number;
+  now?: Date;
+}): string {
+  const now = input.now ?? new Date();
+  const first = new Date(now);
+  first.setHours(9, 0, 0, 0);
+  // Next Friday 9am (today if Friday before 9am).
+  const add = (5 - first.getDay() + 7) % 7;
+  first.setDate(first.getDate() + add);
+  if (first.getTime() <= now.getTime()) first.setDate(first.getDate() + 7);
+  const until = new Date(input.unlockAtSecs * 1000);
+  const esc = (t: string) => t.replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\\;");
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Obsyd//GoalVault//EN",
+    "BEGIN:VEVENT",
+    `UID:goalvault-${first.getTime()}@obsyd`,
+    `DTSTAMP:${icsDate(now)}`,
+    `DTSTART:${icsDate(first)}`,
+    `RRULE:FREQ=WEEKLY;UNTIL=${icsDate(until)}`,
+    `SUMMARY:${esc(`Save ${input.perWeekLabel} for ${input.goalName}`)}`,
+    "DESCRIPTION:Weekly GoalVault save day. Open Obsyd and save into your locked box. Only your fingerprint can open it.",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+}
+
+// ── USDC trustline (classic G… wallets must allow USDC first) ──────────────
+
+export async function hasUsdcTrustline(address: string): Promise<boolean> {
+  if (!address.startsWith("G")) return true; // contract wallets need none
+  try {
+    const acct = await horizon.loadAccount(address);
+    return acct.balances.some(
+      (b) =>
+        "asset_code" in b &&
+        b.asset_code === "USDC" &&
+        b.asset_issuer === config.usdcIssuer,
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** One-tap "Allow USDC": signs a changeTrust with the device key. */
+export async function allowUsdc(): Promise<string> {
+  const signer = localSigner();
+  if (!signer) throw new Error("Load a wallet on Home first.");
+  const account = await horizon.loadAccount(signer.publicKey());
+  const tx = new TransactionBuilder(account, {
+    fee: "1000",
+    networkPassphrase: NETWORK_PASSPHRASE,
+  })
+    .addOperation(
+      Operation.changeTrust({ asset: new Asset("USDC", config.usdcIssuer) }),
+    )
+    .setTimeout(120)
+    .build();
+  tx.sign(signer);
+  const res = await horizon.submitTransaction(tx);
+  return res.hash;
 }
 
 // ── signing path ────────────────────────────────────────────────────────────
@@ -456,7 +598,7 @@ export function signPathFor(owner: string): SignPath {
 }
 
 /** Turn device-path chain errors into plain English, keeping the detail. */
-export function plainDeviceError(err: unknown, action = ""): string {
+export function plainDeviceError(err: unknown, action = "", asset: GoalAsset = "XLM"): string {
   const msg = err instanceof Error ? err.message : String(err);
   // GoalVault error codes, only mapped for the actions that can raise them
   // (a token-contract error with the same number must not be mislabelled).
@@ -473,7 +615,7 @@ export function plainDeviceError(err: unknown, action = ""): string {
     return "This goal is already opened, so nothing more can be added or taken out.";
   }
   if (/insufficient|balance/i.test(msg) && /Error\(Contract/.test(msg)) {
-    return "Not enough XLM in the paying wallet for this amount. Nothing moved.";
+    return `Not enough ${asset} in the paying wallet for this amount. Nothing moved.`;
   }
   const cleaned = msg.replace(/^sim:\s*/i, "").split("\n")[0].slice(0, 180);
   return `This action cannot go through: ${cleaned}`;
@@ -483,6 +625,7 @@ async function submitFor(
   owner: string,
   op: ReturnType<typeof callOp>,
   action: string,
+  asset: GoalAsset = "XLM",
 ): Promise<GoalTxResult> {
   const path = signPathFor(owner);
   const signer = localSigner()!;
@@ -501,7 +644,7 @@ async function submitFor(
     const res = await submitOp(signer, op, { returnValue: true });
     return { hash: res.hash, path, returnValue: res.returnValue };
   } catch (err) {
-    throw new Error(plainDeviceError(err, action));
+    throw new Error(plainDeviceError(err, action, asset));
   }
 }
 
@@ -518,44 +661,61 @@ function readerPub(): string {
 
 // ── reads ───────────────────────────────────────────────────────────────────
 
-export async function getGoal(goalId: bigint | number | string): Promise<Goal> {
-  const contract = requireContract();
+export async function getGoal(
+  goalId: bigint | number | string,
+  asset: GoalAsset = "XLM",
+): Promise<Goal> {
+  const contract = requireContract(asset);
   const raw = await readCall(readerPub(), contract, "get_goal", [
     u64(BigInt(goalId)),
   ]);
-  return parseGoal(raw);
+  return parseGoal(raw, asset);
 }
 
 export async function getCertificate(
   goalId: bigint | number | string,
+  asset: GoalAsset = "XLM",
 ): Promise<Certificate | null> {
-  const contract = requireContract();
+  const contract = requireContract(asset);
   const raw = await readCall(readerPub(), contract, "get_certificate", [
     u64(BigInt(goalId)),
   ]);
-  return parseCertificate(raw);
+  return parseCertificate(raw, asset);
 }
 
 export async function listGoals(owner?: string): Promise<Goal[]> {
-  const contract = requireContract();
   const who = owner || savedAddress();
   if (!who) throw new Error("Open Home and load your wallet first.");
-  const rawIds = await readCall(readerPub(), contract, "goals_of", [addr(who)]);
-  const ids = Array.isArray(rawIds) ? rawIds.map((v) => asBigInt(v)) : [];
-  const goals = await Promise.all(ids.map((id) => getGoal(id)));
-  return goals.sort((a, b) => Number(b.id - a.id));
+  const assets: GoalAsset[] = (["XLM", "USDC"] as GoalAsset[]).filter((a) =>
+    isGoalVaultConfigured(a),
+  );
+  if (assets.length === 0) requireContract("XLM"); // throws the plain setup error
+  const perAsset = await Promise.all(
+    assets.map(async (asset) => {
+      const rawIds = await readCall(readerPub(), requireContract(asset), "goals_of", [
+        addr(who),
+      ]);
+      const ids = Array.isArray(rawIds) ? rawIds.map((v) => asBigInt(v)) : [];
+      return Promise.all(ids.map((id) => getGoal(id, asset)));
+    }),
+  );
+  return perAsset
+    .flat()
+    .sort((a, b) => b.createdAt - a.createdAt || Number(b.id - a.id));
 }
 
 // ── writes ──────────────────────────────────────────────────────────────────
 
 export async function createGoal(input: {
+  asset?: GoalAsset;
   name: string;
   targetStroops: bigint;
   unlockAtSecs: number;
   emergencyWaitSecs: number;
   privateGoal: boolean;
 }): Promise<{ id: bigint; hash: string; path: SignPath }> {
-  const contract = requireContract();
+  const asset = input.asset ?? "XLM";
+  const contract = requireContract(asset);
   const owner = savedAddress();
   if (!owner) throw new Error("Open Home and load your wallet first.");
   const name = input.name.trim();
@@ -577,9 +737,10 @@ export async function createGoal(input: {
       u64(BigInt(input.emergencyWaitSecs)),
     ]),
     "create_goal",
+    asset,
   );
   const id = asBigInt(res.returnValue);
-  saveGoalMeta(id, { privateGoal: input.privateGoal, createdTxHash: res.hash });
+  saveGoalMeta(id, { privateGoal: input.privateGoal, createdTxHash: res.hash }, asset);
   return { id, hash: res.hash, path: res.path };
 }
 
@@ -591,8 +752,10 @@ export async function depositToGoal(input: {
   goalId: bigint | number | string;
   amountStroops: bigint;
   from?: string;
+  asset?: GoalAsset;
 }): Promise<{ newBalance: bigint; hash: string; path: SignPath }> {
-  const contract = requireContract();
+  const asset = input.asset ?? "XLM";
+  const contract = requireContract(asset);
   const from = input.from || savedAddress();
   if (!from) throw new Error("Open Home and load your wallet first.");
   if (input.amountStroops <= 0n) throw new Error("Enter an amount above zero.");
@@ -604,8 +767,9 @@ export async function depositToGoal(input: {
       i128(input.amountStroops),
     ]),
     "deposit",
+    asset,
   );
-  if (from === savedAddress()) recordDepositDate(input.goalId);
+  if (from === savedAddress()) recordDepositDate(input.goalId, new Date(), asset);
   return { newBalance: asBigInt(res.returnValue), hash: res.hash, path: res.path };
 }
 
@@ -617,6 +781,7 @@ export async function depositToGoal(input: {
 export async function supportDeposit(input: {
   goalId: bigint | number | string;
   amountStroops: bigint;
+  asset?: GoalAsset;
 }): Promise<{ newBalance: bigint; hash: string; from: string }> {
   const signer = localSigner();
   if (!signer) {
@@ -632,9 +797,10 @@ export async function supportDeposit(input: {
 async function ownerAction(
   goalId: bigint | number | string,
   method: "withdraw" | "request_emergency" | "cancel_emergency",
+  asset: GoalAsset = "XLM",
 ): Promise<GoalTxResult> {
-  const contract = requireContract();
-  const goal = await getGoal(goalId);
+  const contract = requireContract(asset);
+  const goal = await getGoal(goalId, asset);
   const me = savedAddress();
   if (!me || goal.owner !== me) {
     throw new Error(
@@ -645,28 +811,31 @@ async function ownerAction(
     const check = canWithdraw(goal, Math.floor(Date.now() / 1000));
     if (!check.ok) throw new Error(check.reason);
   }
-  return submitFor(goal.owner, callOp(contract, method, [u64(BigInt(goalId))]), method);
+  return submitFor(goal.owner, callOp(contract, method, [u64(BigInt(goalId))]), method, asset);
 }
 
 /** Open the box: full balance back to the owner. Owner signature only. */
 export async function withdrawGoal(
   goalId: bigint | number | string,
+  asset: GoalAsset = "XLM",
 ): Promise<{ amount: bigint; hash: string; path: SignPath }> {
-  const res = await ownerAction(goalId, "withdraw");
-  saveGoalMeta(goalId, { certificateTxHash: res.hash });
+  const res = await ownerAction(goalId, "withdraw", asset);
+  saveGoalMeta(goalId, { certificateTxHash: res.hash }, asset);
   return { amount: asBigInt(res.returnValue), hash: res.hash, path: res.path };
 }
 
 export async function requestEmergency(
   goalId: bigint | number | string,
+  asset: GoalAsset = "XLM",
 ): Promise<{ readyAt: number; hash: string; path: SignPath }> {
-  const res = await ownerAction(goalId, "request_emergency");
+  const res = await ownerAction(goalId, "request_emergency", asset);
   return { readyAt: asNumber(res.returnValue), hash: res.hash, path: res.path };
 }
 
 export async function cancelEmergency(
   goalId: bigint | number | string,
+  asset: GoalAsset = "XLM",
 ): Promise<{ hash: string; path: SignPath }> {
-  const res = await ownerAction(goalId, "cancel_emergency");
+  const res = await ownerAction(goalId, "cancel_emergency", asset);
   return { hash: res.hash, path: res.path };
 }

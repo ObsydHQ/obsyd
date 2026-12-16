@@ -84,7 +84,9 @@ Judges: only hackathon-time work should score, so here is the honest split.
 - **Device-key fallback:** if you have no Obsyd passkey wallet yet, the app
   can run goals from the device demo wallet (a normal Stellar key). That
   path is labelled in the app; the fingerprint path is the real one.
-- **Reminders / trusted-person recovery for goals:** not built yet.
+- **Reminders:** weekly calendar reminder file (.ics) + save-day banner
+  in app. No push notifications (no backend) — your phone calendar reminds you.
+- **Trusted-person recovery for goals:** not built yet.
   Obsyd's guardian recovery exists in the wallet contract; GoalVault does
   not add its own.
 - **Testnet only.** GoalVault has not been audited and must not hold real
@@ -120,6 +122,38 @@ ever sees `owner.require_auth()` either way.
 | Family adds 3 XLM | `963a2c44f611f3b78be911d3e921757de78893f32d1857bca138bc578e5fb1bc` |
 | Emergency request | `deaff27eec163bd2bcdf04ad1ba96b3193e1827d74fb435af768c67bbd3d54ca` |
 | Withdraw after wait | `719e8463d16514b25ef67e25c6bdf9e7ef5457273f3a02970ca5d733d108fab0` |
+
+### USDC dollar box (second instance, same contract code)
+
+Deployed 2026-12-16 bound to the testnet USDC SAC. Test USDC is
+**practice dollars — no real value**. App default in `lib/config.ts`
+(override with `NEXT_PUBLIC_GOALVAULT_USDC_CONTRACT`). Classic (G…)
+wallets tap **Allow USDC** (trustline) first; fingerprint (C…) wallets
+need no trustline. Get test USDC from the
+[Circle faucet](https://faucet.circle.com/) or swap testnet XLM on Soroswap.
+
+- Contract: `CADZO66HU7MSB4DWXIH5F2LAYWBFND47OHV6BLU5P47TGUOEV4KNOJAQ`
+  ([explorer](https://stellar.expert/explorer/testnet/contract/CADZO66HU7MSB4DWXIH5F2LAYWBFND47OHV6BLU5P47TGUOEV4KNOJAQ))
+- Token (testnet USDC SAC): `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`
+- USDC issuer: `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`
+
+Proof run (`frontend/wallet/scripts/goalvault-usdc-live.mjs`, record in
+`frontend/wallet/scripts/goalvault-usdc-proof.json`): trustlines set,
+test USDC obtained by swapping friendbot XLM on the Soroswap testnet
+XLM/USDC pool, owner saved 7 USDC, family added 3 USDC, early withdraw
+refused, withdraw during the labelled 15-second demo wait refused,
+withdraw after the wait paid 10 USDC, certificate read back. 12/12 checks.
+
+| Step | Transaction |
+| --- | --- |
+| Create USDC goal | `ceceb8b390eb92214a4bf92d3414d26a871936f5002b3181be29bac2f1ff0cc5` |
+| Owner saves 7 USDC | `b1fbdf0fc16f182071f1b644493abf36d8d6b7acdf9ced3e370c29aeef1d324f` |
+| Family adds 3 USDC | `a133e1c5c212ffc8d9bc88c8599a99b70686657eb58e3e9f3b4532a339424bdc` |
+| Emergency request | `0d419ccbb56e895cf56260086723635ea74588398c0df6a08703d0578837a77d` |
+| Withdraw after wait | `3812ca19edab3df191e8d5c1858e0034796e0d8f053b2e99a0909e7fcdb0edfa` |
+
+Note (2026-12-16): the scheduled testnet reset did not wipe these
+contracts — goal 1 and its certificate were read back live after 18:00 WAT.
 <!-- /GOALVAULT-DEPLOYMENT -->
 
 ## How to run
@@ -158,7 +192,9 @@ node frontend/wallet/scripts/goalvault-live.mjs
 
 ## Demo flow
 
-1. Create a goal: "Rent — 100 XLM — unlock in 30 days" (or a short demo date).
+1. Create a goal from a template (Rent / School / Business / Emergency),
+   in USDC dollars or XLM, with an unlock date. Add the weekly calendar
+   reminder if you want your phone to nudge you every Friday.
 2. Save money into it. The save helper shows the weekly amount.
 3. Open the support link as family: add money. Try to remove money — there
    is no way; the page can only add.

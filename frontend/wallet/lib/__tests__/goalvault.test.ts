@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 import { scValToNative } from "@stellar/stellar-sdk";
 import { ONE } from "../soroban";
 import {
+  GOAL_TEMPLATES,
   canWithdraw,
   computeStreak,
   emergencyReadyAt,
+  goalHref,
+  isSaveDay,
+  parseGoalAsset,
   parseCertificate,
   parseGoal,
   progressPct,
@@ -12,6 +16,7 @@ import {
   supportLink,
   timeLeftLabel,
   weeklyPlan,
+  weeklyReminderIcs,
   type Goal,
 } from "../goalvault";
 import { assertionScVal, derToRawLowS, hexToBytes } from "../passkey-sign";
@@ -309,5 +314,65 @@ describe("passkey signature helpers", () => {
     expect(native.nonce).toBe(41n);
     expect((native.public_key as Uint8Array).length).toBe(65);
     expect((native.signature as Uint8Array).length).toBe(64);
+  });
+});
+
+describe("USDC dollar boxes + templates + reminders", () => {
+  it("parses asset from links, defaulting to XLM", () => {
+    expect(parseGoalAsset("usdc")).toBe("USDC");
+    expect(parseGoalAsset("USDC")).toBe("USDC");
+    expect(parseGoalAsset(null)).toBe("XLM");
+    expect(parseGoalAsset("eur")).toBe("XLM");
+  });
+
+  it("support and goal links carry the asset only for USDC", () => {
+    expect(supportLink("https://obsyd.example", 3, false, "USDC")).toBe(
+      "https://obsyd.example/support/3?asset=usdc",
+    );
+    expect(supportLink("https://obsyd.example", 3, true, "USDC")).toBe(
+      "https://obsyd.example/support/3?asset=usdc&private=1",
+    );
+    expect(supportLink("https://obsyd.example", 3, false)).toBe(
+      "https://obsyd.example/support/3",
+    );
+    expect(goalHref(3, "USDC")).toBe("/goals/3?asset=usdc");
+    expect(goalHref(3, "XLM")).toBe("/goals/3");
+  });
+
+  it("weekly plan speaks the goal asset", () => {
+    const plan = weeklyPlan(60n * ONE, 0n, NOW + 6 * WEEK, NOW, "USDC");
+    expect(plan.note).toContain("10 USDC each week");
+  });
+
+  it("templates cover rent, school, business, emergency", () => {
+    expect(GOAL_TEMPLATES.map((t) => t.id)).toEqual([
+      "rent", "school", "business", "emergency",
+    ]);
+    for (const t of GOAL_TEMPLATES) {
+      expect(Number(t.target)).toBeGreaterThan(0);
+      expect(t.weeks).toBeGreaterThan(0);
+    }
+  });
+
+  it("save day is Friday with no save this week", () => {
+    const friday = new Date(2026, 11, 18, 10, 0, 0); // Fri 18 Dec 2026 local
+    expect(friday.getDay()).toBe(5);
+    expect(isSaveDay([], friday)).toBe(true);
+    expect(isSaveDay([friday.toISOString()], friday)).toBe(false);
+    const saturday = new Date(2026, 11, 19, 10, 0, 0);
+    expect(isSaveDay([], saturday)).toBe(false);
+  });
+
+  it("builds a weekly .ics reminder ending at unlock", () => {
+    const ics = weeklyReminderIcs({
+      goalName: "Rent",
+      perWeekLabel: "12 USDC",
+      unlockAtSecs: NOW + 6 * WEEK,
+      now: new Date(2026, 11, 16, 10, 0, 0),
+    });
+    expect(ics).toContain("BEGIN:VCALENDAR");
+    expect(ics).toContain("RRULE:FREQ=WEEKLY");
+    expect(ics).toContain("Save 12 USDC for Rent");
+    expect(ics).toContain("END:VCALENDAR");
   });
 });

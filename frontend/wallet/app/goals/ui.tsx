@@ -1,18 +1,109 @@
 "use client";
 
 // Shared GoalVault screen pieces. Plain, simple English on purpose.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { config } from "@/lib/config";
 import {
+  allowUsdc,
   depositToGoal,
   fromUnits,
+  hasUsdcTrustline,
   roundUp,
   toUnits,
   weeklyPlan,
+  weeklyReminderIcs,
+  type GoalAsset,
 } from "@/lib/goalvault";
+import { localSigner } from "@/lib/wallet";
 
 export const fmtXlm = (stroops: bigint, hide = false) =>
   hide ? "••• XLM" : `${fromUnits(stroops)} XLM`;
+
+export const fmtAmount = (stroops: bigint, asset: GoalAsset, hide = false) =>
+  hide ? `••• ${asset}` : `${fromUnits(stroops)} ${asset}`;
+
+/**
+ * One-tap "Allow USDC" for classic (G…) wallets. Contract (C…) wallets
+ * need no trustline, so this renders nothing for them.
+ */
+export function AllowUsdcButton({ address }: { address: string }) {
+  const [state, setState] = useState<"checking" | "needed" | "busy" | "done" | "hidden">(
+    "checking",
+  );
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    if (!address.startsWith("G") || !localSigner()) {
+      setState("hidden");
+      return;
+    }
+    void hasUsdcTrustline(address).then((ok) => setState(ok ? "done" : "needed"));
+  }, [address]);
+  if (state === "hidden" || state === "checking" || state === "done") {
+    return state === "done" && msg ? (
+      <p className="o-muted" style={{ margin: 0, fontSize: "0.82rem" }}>{msg}</p>
+    ) : null;
+  }
+  return (
+    <div className="o-card-inset" style={{ padding: 14 }}>
+      <p style={{ margin: "0 0 10px", fontSize: "0.86rem", lineHeight: 1.55 }}>
+        <strong>Allow USDC first.</strong>{" "}
+        <span className="o-muted">
+          Your wallet must say yes to holding test USDC (practice dollars)
+          before you can save or receive it. One tap, small testnet fee.
+        </span>
+      </p>
+      <button
+        className="o-btn o-btn-block"
+        disabled={state === "busy"}
+        onClick={async () => {
+          setState("busy");
+          setMsg("");
+          try {
+            await allowUsdc();
+            setState("done");
+            setMsg("USDC allowed. You can save practice dollars now.");
+          } catch (err) {
+            setState("needed");
+            setMsg(err instanceof Error ? err.message : "Could not allow USDC.");
+          }
+        }}
+      >
+        {state === "busy" ? "Allowing USDC…" : "Allow USDC"}
+      </button>
+      {msg ? (
+        <p className="o-muted" style={{ margin: "8px 0 0", fontSize: "0.82rem" }}>{msg}</p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Download a weekly calendar reminder (.ics). No push, no server. */
+export function ReminderButton({
+  goalName,
+  perWeekLabel,
+  unlockAtSecs,
+}: {
+  goalName: string;
+  perWeekLabel: string;
+  unlockAtSecs: number;
+}) {
+  return (
+    <button
+      className="o-btn o-btn-block"
+      onClick={() => {
+        const ics = weeklyReminderIcs({ goalName, perWeekLabel, unlockAtSecs });
+        const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "goalvault-weekly-reminder.ics";
+        a.click();
+        URL.revokeObjectURL(url);
+      }}
+    >
+      Add weekly reminder to calendar
+    </button>
+  );
+}
 
 export const fmtDate = (secs: number) =>
   new Date(secs * 1000).toLocaleDateString(undefined, {
@@ -144,10 +235,12 @@ export function SaveHelperDemo() {
  */
 export function RoundUpDemo({
   goalId,
+  asset = "XLM",
   canDeposit = false,
   onDeposited,
 }: {
   goalId?: string;
+  asset?: GoalAsset;
   canDeposit?: boolean;
   onDeposited?: () => void;
 }) {
@@ -167,8 +260,8 @@ export function RoundUpDemo({
     setBusy(true);
     setMsg("");
     try {
-      const res = await depositToGoal({ goalId, amountStroops: result.save });
-      setMsg(`Saved ${fromUnits(result.save)} XLM to your goal. Tx ${res.hash.slice(0, 10)}…`);
+      const res = await depositToGoal({ goalId, amountStroops: result.save, asset });
+      setMsg(`Saved ${fromUnits(result.save)} ${asset} to your goal. Tx ${res.hash.slice(0, 10)}…`);
       onDeposited?.();
     } catch (err) {
       setMsg(err instanceof Error ? err.message : "Could not save the round-up.");
@@ -206,7 +299,7 @@ export function RoundUpDemo({
       )}
       {goalId && canDeposit && result && result.save > 0n ? (
         <button className="o-btn o-btn-block" onClick={saveIt} disabled={busy}>
-          {busy ? "Saving…" : `Save ${fromUnits(result.save)} XLM to this goal`}
+          {busy ? "Saving…" : `Save ${fromUnits(result.save)} ${asset} to this goal`}
         </button>
       ) : null}
       {msg ? (

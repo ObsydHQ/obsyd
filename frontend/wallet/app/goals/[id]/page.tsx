@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { WalletFrame } from "@/components/WalletFrame";
 import { IconFingerprint, IconShield } from "@/components/Icons";
@@ -17,6 +18,7 @@ import {
   getGoal,
   isGoalVaultConfigured,
   loadGoalMeta,
+  parseGoalAsset,
   progressPct,
   requestEmergency,
   saveGoalMeta,
@@ -38,14 +40,24 @@ import {
   copyText,
   fmtDate,
   fmtDateTime,
-  fmtXlm,
+  fmtAmount,
+  AllowUsdcButton,
+  ReminderButton,
   shortAddr,
   txUrl,
 } from "../ui";
 
 export default function GoalDetail({ params }: { params: { id: string } }) {
-  const goalId = params.id;
-  const configured = isGoalVaultConfigured();
+  return (
+    <Suspense fallback={<WalletFrame title="Goal"><div className="o-card o-muted">Loading goal…</div></WalletFrame>}>
+      <GoalDetailInner goalId={params.id} />
+    </Suspense>
+  );
+}
+
+function GoalDetailInner({ goalId }: { goalId: string }) {
+  const asset = parseGoalAsset(useSearchParams().get("asset"));
+  const configured = isGoalVaultConfigured(asset);
   const [goal, setGoal] = useState<Goal | null>(null);
   const [cert, setCert] = useState<Certificate | null>(null);
   const [meta, setMeta] = useState<GoalMeta>({});
@@ -61,15 +73,15 @@ export default function GoalDetail({ params }: { params: { id: string } }) {
 
   const load = useCallback(async () => {
     setMe(savedAddress());
-    setMeta(loadGoalMeta(goalId));
+    setMeta(loadGoalMeta(goalId, asset));
     if (!configured) {
       setLoading(false);
       return;
     }
     try {
-      const g = await getGoal(goalId);
+      const g = await getGoal(goalId, asset);
       setGoal(g);
-      setCert(g.withdrawn ? await getCertificate(goalId) : null);
+      setCert(g.withdrawn ? await getCertificate(goalId, asset) : null);
       setError("");
     } catch (err) {
       setError(
@@ -80,7 +92,7 @@ export default function GoalDetail({ params }: { params: { id: string } }) {
     } finally {
       setLoading(false);
     }
-  }, [configured, goalId]);
+  }, [configured, goalId, asset]);
 
   useEffect(() => {
     void load();
@@ -114,39 +126,39 @@ export default function GoalDetail({ params }: { params: { id: string } }) {
       try {
         stroops = toUnits(amount);
       } catch {
-        throw new Error("Enter an amount like 5 or 2.50 XLM.");
+        throw new Error(`Enter an amount like 5 or 2.50 ${asset}.`);
       }
-      const res = await depositToGoal({ goalId, amountStroops: stroops });
+      const res = await depositToGoal({ goalId, amountStroops: stroops, asset });
       setAmount("");
-      return `Saved. New balance: ${fromUnits(res.newBalance)} XLM. Tx ${res.hash.slice(0, 10)}…`;
+      return `Saved. New balance: ${fromUnits(res.newBalance)} ${asset}. Tx ${res.hash.slice(0, 10)}…`;
     });
 
   const withdraw = () =>
     run("withdraw", async () => {
-      const res = await withdrawGoal(goalId);
-      return `Box opened. ${fromUnits(res.amount)} XLM went back to the owner wallet. Tx ${res.hash.slice(0, 10)}…`;
+      const res = await withdrawGoal(goalId, asset);
+      return `Box opened. ${fromUnits(res.amount)} ${asset} went back to the owner wallet. Tx ${res.hash.slice(0, 10)}…`;
     });
 
   const emergency = () =>
     run("emergency", async () => {
-      const res = await requestEmergency(goalId);
+      const res = await requestEmergency(goalId, asset);
       return `Emergency opening requested. You can open after ${fmtDateTime(res.readyAt)}. You can cancel any time before that.`;
     });
 
   const cancel = () =>
     run("cancel", async () => {
-      await cancelEmergency(goalId);
+      await cancelEmergency(goalId, asset);
       return "Emergency request cancelled. Your box stays locked until unlock day.";
     });
 
   const copySupport = async () => {
-    const link = supportLink(window.location.origin, goalId, !!meta.privateGoal);
+    const link = supportLink(window.location.origin, goalId, !!meta.privateGoal, asset);
     const ok = await copyText(link);
     setCopied(ok ? "copied" : link);
   };
 
   const togglePrivate = () => {
-    setMeta(saveGoalMeta(goalId, { privateGoal: !meta.privateGoal }));
+    setMeta(saveGoalMeta(goalId, { privateGoal: !meta.privateGoal }, asset));
     setCopied("");
   };
 
@@ -192,7 +204,7 @@ export default function GoalDetail({ params }: { params: { id: string } }) {
   const hidden = isPrivate && !isOwner;
   const check = canWithdraw(goal, nowSecs);
   const readyAt = emergencyReadyAt(goal);
-  const plan = weeklyPlan(goal.target, goal.balance, goal.unlockAt, nowSecs);
+  const plan = weeklyPlan(goal.target, goal.balance, goal.unlockAt, nowSecs, asset);
   const streak = computeStreak(meta.depositDates ?? [], Date.now());
   const pct = progressPct(goal);
   let ownerPath: "passkey" | "device" | null = null;
@@ -232,8 +244,8 @@ export default function GoalDetail({ params }: { params: { id: string } }) {
             </span>
           </div>
           <div style={{ fontSize: "1rem" }}>
-            <strong>{fmtXlm(goal.balance, hidden)}</strong>{" "}
-            <span className="o-muted">of {fmtXlm(goal.target, hidden)}</span>
+            <strong>{fmtAmount(goal.balance, asset, hidden)}</strong>{" "}
+            <span className="o-muted">of {fmtAmount(goal.target, asset, hidden)}</span>
             {!hidden ? <span className="o-muted"> · {Math.floor(pct)}%</span> : null}
           </div>
           {!hidden ? <ProgressBar pct={pct} /> : null}
@@ -249,12 +261,19 @@ export default function GoalDetail({ params }: { params: { id: string } }) {
             Emergency wait: {waitLabel}
           </div>
           {isOwner && !goal.withdrawn ? (
+            <>
             <p className="o-muted" style={{ margin: 0, fontSize: "0.86rem", lineHeight: 1.55 }}>
               {plan.note}
               {streak.currentWeeks > 0
                 ? ` Saving streak: ${streak.currentWeeks} ${streak.currentWeeks === 1 ? "week" : "weeks"}${streak.savedThisWeek ? " — saved this week." : " — save this week to keep it."}`
                 : ""}
             </p>
+            <ReminderButton
+              goalName={goal.name}
+              perWeekLabel={`${fromUnits(plan.perWeek)} ${asset}`}
+              unlockAtSecs={goal.unlockAt}
+            />
+            </>
           ) : null}
         </div>
 
@@ -271,7 +290,7 @@ export default function GoalDetail({ params }: { params: { id: string } }) {
             {cert ? (
               <div className="o-muted" style={{ fontSize: "0.88rem", lineHeight: 1.65 }}>
                 <strong style={{ color: "var(--text)" }}>{cert.name}</strong> — saved{" "}
-                {fromUnits(cert.amount)} XLM of {fromUnits(cert.target)} XLM target.
+                {fromUnits(cert.amount)} {asset} of {fromUnits(cert.target)} {asset} target.
                 <br />
                 {cert.targetMet ? "Target reached. Well done." : "Opened before the target was reached."}
                 <br />
@@ -292,7 +311,7 @@ export default function GoalDetail({ params }: { params: { id: string } }) {
             <div className="o-card-inset" style={{ padding: 14, fontSize: "0.84rem", lineHeight: 1.55 }}>
               <strong>Naira cash-out — demo / roadmap only.</strong>{" "}
               <span className="o-muted">
-                There is no payout partner yet, so XLM cannot be turned into
+                There is no payout partner yet, so {asset} cannot be turned into
                 naira inside this app today. When a licensed partner is added,
                 cash-out will appear here with its real rate and fees shown
                 before you confirm.
@@ -314,8 +333,9 @@ export default function GoalDetail({ params }: { params: { id: string } }) {
                     : "You can add money to this goal. You cannot remove money — only the owner can open the box, on or after unlock day."}
                 </p>
               </div>
+              {asset === "USDC" && me ? <AllowUsdcButton address={me} /> : null}
               <label className="o-stack" style={{ gap: 6 }}>
-                <span className="o-label">Amount (XLM)</span>
+                <span className="o-label">Amount ({asset})</span>
                 <input
                   className="o-input"
                   inputMode="decimal"
@@ -389,7 +409,7 @@ export default function GoalDetail({ params }: { params: { id: string } }) {
                 {confirm === "withdraw" ? (
                   <div className="o-stack" style={{ gap: 10 }}>
                     <p style={{ margin: 0, fontSize: "0.9rem", lineHeight: 1.55 }}>
-                      Open now? The full {fmtXlm(goal.balance)} goes back to
+                      Open now? The full {fmtAmount(goal.balance, asset)} goes back to
                       your owner wallet and this goal closes.
                     </p>
                     <div className="o-row">
@@ -472,7 +492,7 @@ export default function GoalDetail({ params }: { params: { id: string } }) {
             )}
 
             {isOwner ? (
-              <RoundUpDemo goalId={goalId} canDeposit onDeposited={() => void load()} />
+              <RoundUpDemo goalId={goalId} asset={asset} canDeposit onDeposited={() => void load()} />
             ) : null}
           </>
         )}

@@ -1,0 +1,88 @@
+{
+  "network": "testnet",
+  "note": "Throwaway keys, discarded. Test USDC = practice dollars, no real value. Emergency wait was a labelled 15s demo wait; real goals use 24h.",
+  "goalVaultUsdcContract": "CADZO66HU7MSB4DWXIH5F2LAYWBFND47OHV6BLU5P47TGUOEV4KNOJAQ",
+  "tokenSac": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "usdcIssuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  "owner": "GCTP6IT3WLHVLIJRCJ7U3PHVU7ECDI2UMVMHTNTR2MOVWSJ3BZCGEW5E",
+  "family": "GDKQ2ECPCPHMBE5QRNRYTCZY2IHVMO236AY4TX7HXKF4WSREV3ULGQKO",
+  "tx": {
+    "uploadWasm": null,
+    "deploy": null,
+    "createGoal": "ceceb8b390eb92214a4bf92d3414d26a871936f5002b3181be29bac2f1ff0cc5",
+    "ownerSave": "b1fbdf0fc16f182071f1b644493abf36d8d6b7acdf9ced3e370c29aeef1d324f",
+    "familySupport": "a133e1c5c212ffc8d9bc88c8599a99b70686657eb58e3e9f3b4532a339424bdc",
+    "emergencyRequest": "0d419ccbb56e895cf56260086723635ea74588398c0df6a08703d0578837a77d",
+    "withdraw": "3812ca19edab3df191e8d5c1858e0034796e0d8f053b2e99a0909e7fcdb0edfa"
+  },
+  "checks": [
+    {
+      "name": "goal_vault (USDC) deployed on testnet",
+      "pass": true,
+      "detail": "CADZO66HU7MSB4DWXIH5F2LAYWBFND47OHV6BLU5P47TGUOEV4KNOJAQ"
+    },
+    {
+      "name": "bound token is USDC SAC",
+      "pass": true,
+      "detail": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA symbol=USDC"
+    },
+    {
+      "name": "owner + family allowed USDC (trustline)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Soroswap testnet pool funded USDC (100 XLM swapped each)",
+      "pass": true,
+      "detail": "owner=58.7709076 family=58.7638958"
+    },
+    {
+      "name": "USDC goal created, locked for 1 hour",
+      "pass": true,
+      "detail": "goal id 1"
+    },
+    {
+      "name": "owner saved 7 USDC",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "family added 3 USDC support (add-only)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "early withdraw refused (StillLocked)",
+      "pass": true,
+      "detail": "sim: HostError: Error(Contract, #7)"
+    },
+    {
+      "name": "emergency unlock requested, wait started",
+      "pass": true,
+      "detail": "ready at 1797447339"
+    },
+    {
+      "name": "withdraw during the wait still refused",
+      "pass": true,
+      "detail": "sim: HostError: Error(Contract, #7)"
+    },
+    {
+      "name": "withdraw after the wait paid the owner 10 USDC",
+      "pass": true,
+      "detail": "3812ca19edab3df191e8d5c1858e0034796e0d8f053b2e99a0909e7fcdb0edfa"
+    },
+    {
+      "name": "certificate record on chain",
+      "pass": true,
+      "detail": "{\"amount\":\"100000000\",\"completed_at\":\"1797447349\",\"goal_id\":\"1\",\"name\":\"Rent in dollars (demo)\",\"owner\":\"GCTP6IT3WLHVLIJRCJ7U3PHVU7ECDI2UMVMHTNTR2MOVWSJ3BZCGEW5E\",\"target\":\"100000000\",\"target_met\":true,\"was_emergency\":true}"
+    }
+  ],
+  "goalId": "1",
+  "certificate": {
+    "amount": "100000000",
+    "target": "100000000",
+    "wasEmergency": true,
+    "targetMet": true,
+    "completedAt": 1797447349
+  }
+}
