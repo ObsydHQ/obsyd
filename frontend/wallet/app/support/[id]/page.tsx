@@ -11,6 +11,7 @@ import {
   getGoal,
   isGoalVaultConfigured,
   loadGoalMeta,
+  parseGoalAsset,
   progressPct,
   supportDeposit,
   toUnits,
@@ -21,14 +22,16 @@ import {
   MsgCard,
   ProgressBar,
   fmtDate,
-  fmtXlm,
+  fmtAmount,
+  AllowUsdcButton,
   shortAddr,
   txUrl,
 } from "../../goals/ui";
 
 function SupportInner({ goalId }: { goalId: string }) {
   const search = useSearchParams();
-  const configured = isGoalVaultConfigured();
+  const asset = parseGoalAsset(search.get("asset"));
+  const configured = isGoalVaultConfigured(asset);
   // Private goals show a plain page: no name, no balance, no progress.
   // The flag comes from the link (?private=1) or this device's own setting.
   const [isPrivate, setIsPrivate] = useState(search.get("private") === "1");
@@ -43,7 +46,7 @@ function SupportInner({ goalId }: { goalId: string }) {
   const load = useCallback(async () => {
     const signer = localSigner();
     setFrom(signer ? signer.publicKey() : "");
-    if (loadGoalMeta(goalId).privateGoal) setIsPrivate(true);
+    if (loadGoalMeta(goalId, asset).privateGoal) setIsPrivate(true);
     if (!configured) {
       setLoading(false);
       return;
@@ -51,7 +54,7 @@ function SupportInner({ goalId }: { goalId: string }) {
     try {
       // Read the goal to know if it is still open. For a private goal we
       // deliberately never render its name, balance, or owner below.
-      setGoal(await getGoal(goalId));
+      setGoal(await getGoal(goalId, asset));
       setError("");
     } catch (err) {
       setError(
@@ -62,7 +65,7 @@ function SupportInner({ goalId }: { goalId: string }) {
     } finally {
       setLoading(false);
     }
-  }, [configured, goalId]);
+  }, [configured, goalId, asset]);
 
   useEffect(() => {
     void load();
@@ -76,7 +79,7 @@ function SupportInner({ goalId }: { goalId: string }) {
     try {
       stroops = toUnits(amount);
     } catch {
-      setError("Enter an amount like 5 or 2.50 XLM.");
+      setError(`Enter an amount like 5 or 2.50 ${asset}.`);
       return;
     }
     if (stroops <= 0n) {
@@ -85,7 +88,7 @@ function SupportInner({ goalId }: { goalId: string }) {
     }
     setBusy(true);
     try {
-      const res = await supportDeposit({ goalId, amountStroops: stroops });
+      const res = await supportDeposit({ goalId, amountStroops: stroops, asset });
       setDone({ hash: res.hash, newBalance: res.newBalance });
       setAmount("");
       await load();
@@ -134,9 +137,9 @@ function SupportInner({ goalId }: { goalId: string }) {
           {!isPrivate && goal && !loading ? (
             <>
               <div style={{ fontSize: "0.95rem" }}>
-                <strong>{fmtXlm(goal.balance)}</strong>{" "}
+                <strong>{fmtAmount(goal.balance, asset)}</strong>{" "}
                 <span className="o-muted">
-                  of {fmtXlm(goal.target)} · {Math.floor(progressPct(goal))}%
+                  of {fmtAmount(goal.target, asset)} · {Math.floor(progressPct(goal))}%
                 </span>
               </div>
               <ProgressBar pct={progressPct(goal)} />
@@ -166,7 +169,7 @@ function SupportInner({ goalId }: { goalId: string }) {
         ) : (
           <form className="o-card o-stack" style={{ gap: 14 }} onSubmit={submit}>
             <label className="o-stack" style={{ gap: 8 }}>
-              <span className="o-label">Your support (XLM)</span>
+              <span className="o-label">Your support ({asset}){asset === "USDC" ? " — practice dollars" : ""}</span>
               <input
                 className="o-input"
                 inputMode="decimal"
@@ -177,6 +180,7 @@ function SupportInner({ goalId }: { goalId: string }) {
               />
             </label>
 
+            {asset === "USDC" && from ? <AllowUsdcButton address={from} /> : null}
             {from ? (
               <p className="o-muted" style={{ margin: 0, fontSize: "0.82rem", lineHeight: 1.55 }}>
                 Paid from your device wallet{" "}
@@ -196,7 +200,7 @@ function SupportInner({ goalId }: { goalId: string }) {
               <MsgCard kind="good" title="Support added. Thank you.">
                 {isPrivate
                   ? "Your money is now locked in the goal with the rest."
-                  : `New balance: ${fromUnits(done.newBalance)} XLM.`}{" "}
+                  : `New balance: ${fromUnits(done.newBalance)} ${asset}.`}{" "}
                 <a href={txUrl(done.hash)} target="_blank" rel="noreferrer" style={{ color: "var(--accent-hi)" }}>
                   View transaction
                 </a>

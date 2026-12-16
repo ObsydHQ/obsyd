@@ -7,7 +7,9 @@ import { IconShield } from "@/components/Icons";
 import { savedAddress } from "@/lib/wallet";
 import {
   computeStreak,
+  goalHref,
   isGoalVaultConfigured,
+  isSaveDay,
   listGoals,
   loadGoalMeta,
   loadHideAmounts,
@@ -27,7 +29,7 @@ import {
   SaveHelperDemo,
   copyText,
   fmtDate,
-  fmtXlm,
+  fmtAmount,
 } from "./ui";
 
 export default function Goals() {
@@ -59,7 +61,7 @@ export default function Goals() {
       const list = await listGoals(me);
       setGoals(list);
       const m: Record<string, GoalMeta> = {};
-      for (const g of list) m[String(g.id)] = loadGoalMeta(g.id);
+      for (const g of list) m[`${g.asset}:${g.id}`] = loadGoalMeta(g.id, g.asset);
       setMetas(m);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load your goals.");
@@ -73,10 +75,13 @@ export default function Goals() {
   }, [load]);
 
   const togglePrivate = (goal: Goal) => {
-    const next = saveGoalMeta(goal.id, {
-      privateGoal: !metas[String(goal.id)]?.privateGoal,
-    });
-    setMetas((prev) => ({ ...prev, [String(goal.id)]: next }));
+    const key = `${goal.asset}:${goal.id}`;
+    const next = saveGoalMeta(
+      goal.id,
+      { privateGoal: !metas[key]?.privateGoal },
+      goal.asset,
+    );
+    setMetas((prev) => ({ ...prev, [key]: next }));
   };
 
   const toggleHideAmounts = () => {
@@ -89,10 +94,11 @@ export default function Goals() {
     const link = supportLink(
       window.location.origin,
       goal.id,
-      !!metas[String(goal.id)]?.privateGoal,
+      !!metas[`${goal.asset}:${goal.id}`]?.privateGoal,
+      goal.asset,
     );
     const ok = await copyText(link);
-    setCopied(ok ? String(goal.id) : `manual:${link}`);
+    setCopied(ok ? `${goal.asset}:${goal.id}` : `manual:${link}`);
   };
 
   const nowSecs = Math.floor(Date.now() / 1000);
@@ -168,20 +174,21 @@ export default function Goals() {
           </>
         ) : (
           goals.map((goal) => {
-            const meta = metas[String(goal.id)] ?? {};
+            const metaKey = `${goal.asset}:${goal.id}`;
+            const meta = metas[metaKey] ?? {};
             const isPrivate = !!meta.privateGoal;
-            const hidden = hideAmounts || (isPrivate && !revealed[String(goal.id)]);
+            const hidden = hideAmounts || (isPrivate && !revealed[metaKey]);
             const streak = computeStreak(meta.depositDates ?? [], Date.now());
-            const plan = weeklyPlan(goal.target, goal.balance, goal.unlockAt, nowSecs);
+            const plan = weeklyPlan(goal.target, goal.balance, goal.unlockAt, nowSecs, goal.asset);
             const pct = progressPct(goal);
             return (
-              <div key={String(goal.id)} className="o-card o-stack" style={{ gap: 12 }}>
+              <div key={metaKey} className="o-card o-stack" style={{ gap: 12 }}>
                 <div className="o-between">
-                  <Link href={`/goals/${goal.id}`} style={{ fontWeight: 700, fontSize: "1.02rem" }}>
+                  <Link href={goalHref(goal.id, goal.asset)} style={{ fontWeight: 700, fontSize: "1.02rem" }}>
                     {hidden && isPrivate ? "Private goal" : goal.name}
                   </Link>
                   <span className="o-pill">
-                    {goal.withdrawn
+                    {goal.asset} · {goal.withdrawn
                       ? "Opened"
                       : nowSecs >= goal.unlockAt
                         ? "Ready to open"
@@ -191,8 +198,8 @@ export default function Goals() {
 
                 <div className="o-between" style={{ fontSize: "0.9rem" }}>
                   <span>
-                    <strong>{fmtXlm(goal.balance, hidden)}</strong>{" "}
-                    <span className="o-muted">of {fmtXlm(goal.target, hidden)}</span>
+                    <strong>{fmtAmount(goal.balance, goal.asset, hidden)}</strong>{" "}
+                    <span className="o-muted">of {fmtAmount(goal.target, goal.asset, hidden)}</span>
                   </span>
                   {!hidden ? <span className="o-muted">{Math.floor(pct)}%</span> : null}
                 </div>
@@ -201,6 +208,12 @@ export default function Goals() {
                 {!goal.withdrawn && !hidden ? (
                   <p className="o-muted" style={{ margin: 0, fontSize: "0.82rem", lineHeight: 1.5 }}>
                     {plan.note}
+                  </p>
+                ) : null}
+                {!goal.withdrawn && isSaveDay(meta.depositDates ?? []) ? (
+                  <p style={{ margin: 0, fontSize: "0.86rem", lineHeight: 1.5 }}>
+                    <strong>Today is save day.</strong>{" "}
+                    <span className="o-muted">One small save keeps your streak alive.</span>
                   </p>
                 ) : null}
 
@@ -213,11 +226,11 @@ export default function Goals() {
                 </div>
 
                 <div className="o-row" style={{ flexWrap: "wrap" }}>
-                  <Link href={`/goals/${goal.id}`} className="o-btn" style={{ flex: 1, textAlign: "center" }}>
+                  <Link href={goalHref(goal.id, goal.asset)} className="o-btn" style={{ flex: 1, textAlign: "center" }}>
                     Open goal
                   </Link>
                   <button className="o-btn" onClick={() => void copySupport(goal)}>
-                    {copied === String(goal.id) ? "Link copied" : "Family link"}
+                    {copied === metaKey ? "Link copied" : "Family link"}
                   </button>
                   {isPrivate ? (
                     <button
@@ -225,11 +238,11 @@ export default function Goals() {
                       onClick={() =>
                         setRevealed((prev) => ({
                           ...prev,
-                          [String(goal.id)]: !prev[String(goal.id)],
+                          [metaKey]: !prev[metaKey],
                         }))
                       }
                     >
-                      {revealed[String(goal.id)] ? "Hide" : "Show"}
+                      {revealed[metaKey] ? "Hide" : "Show"}
                     </button>
                   ) : null}
                   <button

@@ -9,12 +9,15 @@ import { savedAddress } from "@/lib/wallet";
 import {
   EMERGENCY_WAIT_DEMO_SECS,
   EMERGENCY_WAIT_REAL_SECS,
+  GOAL_TEMPLATES,
   createGoal,
+  fromUnits,
   isGoalVaultConfigured,
   toUnits,
   weeklyPlan,
+  type GoalAsset,
 } from "@/lib/goalvault";
-import { ContractNotSetCard, MsgCard, RoundUpDemo } from "../ui";
+import { AllowUsdcButton, ContractNotSetCard, MsgCard, ReminderButton, RoundUpDemo } from "../ui";
 
 function defaultDate(): string {
   const d = new Date(Date.now() + 90 * 24 * 3600 * 1000);
@@ -26,6 +29,7 @@ export default function NewGoal() {
   const configured = isGoalVaultConfigured();
   const [owner, setOwner] = useState("");
   const [name, setName] = useState("");
+  const [asset, setAsset] = useState<GoalAsset>("USDC");
   const [target, setTarget] = useState("100");
   const [date, setDate] = useState(defaultDate());
   const [wait, setWait] = useState<number>(EMERGENCY_WAIT_REAL_SECS);
@@ -49,11 +53,12 @@ export default function NewGoal() {
         0n,
         unlockAtSecs,
         Math.floor(Date.now() / 1000),
+        asset,
       );
     } catch {
       return null;
     }
-  }, [target, unlockAtSecs]);
+  }, [target, unlockAtSecs, asset]);
 
   const isPasskeyWallet = owner.startsWith("C");
   const canSubmit = configured && !!owner && !busy;
@@ -65,19 +70,20 @@ export default function NewGoal() {
     try {
       targetStroops = toUnits(target);
     } catch {
-      setError("Enter a target like 100 or 25.50 XLM.");
+      setError(`Enter a target like 100 or 25.50 ${asset}.`);
       return;
     }
     setBusy(true);
     try {
       const res = await createGoal({
+        asset,
         name,
         targetStroops,
         unlockAtSecs,
         emergencyWaitSecs: wait,
         privateGoal,
       });
-      router.push(`/goals/${res.id}`);
+      router.push(`/goals/${res.id}${asset === "USDC" ? "?asset=usdc" : ""}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create the goal.");
       setBusy(false);
@@ -99,6 +105,57 @@ export default function NewGoal() {
           </MsgCard>
         ) : null}
 
+        <div className="o-stack" style={{ gap: 8 }}>
+          <span className="o-label">Start from a template</span>
+          <div className="o-row" style={{ flexWrap: "wrap" }}>
+            {GOAL_TEMPLATES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className="o-btn"
+                onClick={() => {
+                  setName(t.name);
+                  setAsset(t.asset);
+                  setTarget(t.target);
+                  setDate(new Date(Date.now() + t.weeks * 7 * 24 * 3600 * 1000).toISOString().slice(0, 10));
+                }}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <p className="o-muted" style={{ margin: 0, fontSize: "0.8rem", lineHeight: 1.5 }}>
+            One tap fills the name, target and date. You can change everything after.
+          </p>
+        </div>
+
+        <fieldset className="o-card o-stack" style={{ gap: 10, border: "none", margin: 0 }}>
+          <legend className="o-label" style={{ padding: 0 }}>Save in</legend>
+          <label className="o-row" style={{ cursor: "pointer", alignItems: "flex-start" }}>
+            <input type="radio" name="asset" checked={asset === "USDC"}
+              onChange={() => setAsset("USDC")} style={{ marginTop: 3 }} />
+            <span style={{ fontSize: "0.9rem", lineHeight: 1.5 }}>
+              <strong>USDC dollars</strong>{" "}
+              <span className="o-muted">— steady value for rent and school. Test USDC is practice dollars, no real value.</span>
+            </span>
+          </label>
+          <label className="o-row" style={{ cursor: "pointer", alignItems: "flex-start" }}>
+            <input type="radio" name="asset" checked={asset === "XLM"}
+              onChange={() => setAsset("XLM")} style={{ marginTop: 3 }} />
+            <span style={{ fontSize: "0.9rem", lineHeight: 1.5 }}>
+              <strong>XLM</strong>{" "}
+              <span className="o-muted">— Stellar coin. Its price can go up and down.</span>
+            </span>
+          </label>
+          {asset === "USDC" && !isGoalVaultConfigured("USDC") ? (
+            <p className="o-muted" style={{ margin: 0, fontSize: "0.82rem", lineHeight: 1.5 }}>
+              The USDC box is not set up on this deployment yet. XLM goals work now.
+            </p>
+          ) : null}
+        </fieldset>
+
+        {asset === "USDC" && owner ? <AllowUsdcButton address={owner} /> : null}
+
         <label className="o-stack" style={{ gap: 8 }}>
           <span className="o-label">Goal name</span>
           <input
@@ -112,7 +169,7 @@ export default function NewGoal() {
         </label>
 
         <label className="o-stack" style={{ gap: 8 }}>
-          <span className="o-label">Target (XLM)</span>
+          <span className="o-label">Target ({asset})</span>
           <input
             className="o-input"
             inputMode="decimal"
@@ -138,7 +195,15 @@ export default function NewGoal() {
         {plan && plan.remaining > 0n && unlockAtSecs > Math.floor(Date.now() / 1000) ? (
           <div className="o-card-inset" style={{ fontSize: "0.88rem", lineHeight: 1.55, padding: 16 }}>
             <span className="o-label">Save helper</span>
-            <p style={{ margin: "6px 0 0" }}>{plan.note}</p>
+            <p style={{ margin: "6px 0 10px" }}>{plan.note}</p>
+            <ReminderButton
+              goalName={name || "your goal"}
+              perWeekLabel={`${fromUnits(plan.perWeek)} ${asset}`}
+              unlockAtSecs={unlockAtSecs}
+            />
+            <p className="o-muted" style={{ margin: "8px 0 0", fontSize: "0.78rem", lineHeight: 1.5 }}>
+              Your phone calendar reminds you every Friday. Obsyd sends no push messages.
+            </p>
           </div>
         ) : null}
 

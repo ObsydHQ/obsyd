@@ -23,6 +23,21 @@ export const config = {
   goalVaultContract:
     process.env.NEXT_PUBLIC_GOALVAULT_CONTRACT ||
     "CA6K3XB4DPT77LHVOSTIGW6NAATZAVLXSOZ2YPK6ZVUY3JDLHCR3HS3B",
+  // Second GoalVault instance bound to testnet USDC (practice dollars),
+  // deployed 2026-12-16, proof 12/12 (docs/GOALVAULT.md). Override via env.
+  goalVaultUsdcContract:
+    process.env.NEXT_PUBLIC_GOALVAULT_USDC_CONTRACT ||
+    "CADZO66HU7MSB4DWXIH5F2LAYWBFND47OHV6BLU5P47TGUOEV4KNOJAQ",
+  // Circle testnet USDC. Practice dollars only — no real value.
+  usdcIssuer:
+    process.env.NEXT_PUBLIC_USDC_ISSUER ||
+    "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  usdcSac:
+    process.env.NEXT_PUBLIC_USDC_SAC ||
+    "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  xlmSac:
+    process.env.NEXT_PUBLIC_XLM_SAC ||
+    "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
 };
 
 export const networkPassphrase =
