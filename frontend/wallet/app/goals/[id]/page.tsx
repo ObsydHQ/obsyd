@@ -4,6 +4,9 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { WalletFrame } from "@/components/WalletFrame";
+import { PriceEstimate } from "@/components/PriceEstimate";
+import { QrCode } from "@/components/QrCode";
+import { certificateHref, certificateLink } from "@/lib/share";
 import { IconFingerprint, IconShield } from "@/components/Icons";
 import { savedAddress } from "@/lib/wallet";
 import {
@@ -249,6 +252,7 @@ function GoalDetailInner({ goalId }: { goalId: string }) {
             {!hidden ? <span className="o-muted"> · {Math.floor(pct)}%</span> : null}
           </div>
           {!hidden ? <ProgressBar pct={pct} /> : null}
+          {!hidden ? <PriceEstimate stroops={goal.balance} asset={asset} variant="full" /> : null}
           <div className="o-muted" style={{ fontSize: "0.84rem", lineHeight: 1.6 }}>
             Unlock day: <strong style={{ color: "var(--text)" }}>{fmtDate(goal.unlockAt)}</strong>
             {nowSecs < goal.unlockAt && !goal.withdrawn
@@ -303,6 +307,33 @@ function GoalDetailInner({ goalId }: { goalId: string }) {
                 This goal is opened. The certificate is still loading from the chain.
               </p>
             )}
+            <div className="o-row" style={{ flexWrap: "wrap" }}>
+              <Link
+                href={certificateHref(goalId, asset, isPrivate)}
+                className="o-btn o-btn-primary"
+                style={{ flex: 1, textAlign: "center" }}
+              >
+                View + share certificate
+              </Link>
+              <button
+                className="o-btn"
+                style={{ flex: 1 }}
+                onClick={async () => {
+                  const ok = await copyText(
+                    certificateLink(window.location.origin, goalId, asset, isPrivate),
+                  );
+                  setCopied(ok ? "cert-copied" : "cert-manual");
+                }}
+              >
+                {copied === "cert-copied" ? "Certificate link copied" : "Copy certificate link"}
+              </button>
+            </div>
+            {isPrivate ? (
+              <p className="o-muted" style={{ margin: 0, fontSize: "0.78rem", lineHeight: 1.5 }}>
+                This goal is private, so the shared certificate page hides
+                the name and amount. On-chain data is still public.
+              </p>
+            ) : null}
             {meta.certificateTxHash ? (
               <a className="o-btn o-btn-block" href={txUrl(meta.certificateTxHash)} target="_blank" rel="noreferrer">
                 View opening transaction
@@ -388,6 +419,22 @@ function GoalDetailInner({ goalId }: { goalId: string }) {
                     Copy this link: {copied}
                   </p>
                 ) : null}
+                <div style={{ textAlign: "center" }}>
+                  <QrCode
+                    value={supportLink(
+                      typeof window !== "undefined" ? window.location.origin : "",
+                      goalId,
+                      isPrivate,
+                      asset,
+                    )}
+                    size={170}
+                    label="QR code for the family support link"
+                  />
+                  <p className="o-muted" style={{ margin: "8px 0 0", fontSize: "0.78rem", lineHeight: 1.5 }}>
+                    Family can scan this QR code to open the support page.
+                    Add-only: scanning can never take money out.
+                  </p>
+                </div>
                 <p className="o-muted" style={{ margin: 0, fontSize: "0.74rem", lineHeight: 1.5 }}>
                   Private hides the name and balance in this app and in the
                   family link only. On-chain data is public.

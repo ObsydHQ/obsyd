@@ -24,7 +24,7 @@ const exampleGoals = [
 
 const trustFacts = [
   { value: "Live", label: "GoalVault contract on Stellar testnet" },
-  { value: "126", label: "Automated tests passing (59 contract + 67 app)" },
+  { value: "152", label: "Automated tests passing (59 contract + 93 app)" },
   { value: "MIT", label: "Open-source. Anybody can read the code" },
   { value: "0", label: "Seed phrases to write down or lose" },
 ];
@@ -36,15 +36,15 @@ const journey = [
   },
   {
     title: "Put money in and see it clearly",
-    text: "Receive XLM with a QR code, watch your balance and recent activity on the dashboard, and save the people you pay often as contacts. Everything you need for everyday money is in one place, in plain words.",
+    text: "Receive with a QR payment link, watch your balance and recent activity on the dashboard, keep your people in contacts, and try practice cash in/out through Stellar's test anchor. Everything you need for everyday money is in one place, in plain words.",
   },
   {
     title: "Save small-small in GoalVault",
-    text: "Open a locked box for rent, school fees, or your business. Add money when you can — weekly, monthly, whenever income comes. Share a support link and family can add money too, but only you can ever take money out.",
+    text: "Open a locked box for rent, school fees, or your business — in XLM or practice USDC dollars, with ready templates and a weekly reminder. Share a support link or QR code and family can add money too, but only you can ever take money out.",
   },
   {
     title: "Open the box with your fingerprint",
-    text: "When your lock date arrives, confirm with your fingerprint and the money is yours again, with a goal certificate as proof you finished. Need it early for a real emergency? Ask, wait 24 hours, then open — and you can cancel any time during the wait.",
+    text: "When your lock date arrives, confirm with your fingerprint and the money is yours again, with a shareable goal certificate as proof you finished. Need it early for a real emergency? Ask, wait 24 hours, then open — and you can cancel any time during the wait.",
   },
 ];
 
@@ -71,7 +71,7 @@ const faqs = [
   },
   {
     q: "Can I cash out to naira?",
-    a: "Not today. Turning crypto into naira in a bank account needs a licensed partner who handles identity checks and banking rules. We will not pretend that partner exists before it does. Cash-out is on the roadmap; today, GoalVault proves the saving part works safely on testnet.",
+    a: "Not today. Turning crypto into naira in a bank account needs a licensed partner who handles identity checks and banking rules. We will not pretend that partner exists before it does. Today you can try practice cash in/out with Stellar's test anchor — no real cash moves — while GoalVault proves the saving part works safely on testnet.",
   },
   {
     q: "What is a session key, in simple words?",
@@ -618,12 +618,13 @@ export default function LandingPage() {
               </p>
               <CheckList
                 items={[
-                  "Separate locked boxes, each with its own goal and lock date",
-                  "Family support link: they can add money, never remove it",
+                  "Separate locked boxes in XLM or practice USDC dollars, each with its own lock date",
+                  "Rent, school, business and emergency templates with weekly reminders",
+                  "Family support link + QR code: they can add money, never remove it",
                   "Save helper tells you the weekly amount; miss a week and it adjusts",
-                  "Streak shows your discipline growing, week by week",
+                  "Dollar estimate from the Reflector oracle — estimate only, clearly labelled",
                   "Emergency unlock with a 24-hour wait you can cancel",
-                  "Goal certificate when you finish — proof, not just a badge",
+                  "Shareable goal certificate when you finish — proof, not just a badge",
                 ]}
               />
               <div className="o-landing-cta" style={{ marginTop: 22 }}>
