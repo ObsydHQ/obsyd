@@ -6,7 +6,7 @@ import { WalletFrame } from "@/components/WalletFrame";
 // is worse than a blank one: the user stops checking, and so does the reviewer.
 export default function Security() {
   return (
-    <WalletFrame title="Security">
+    <WalletFrame title="Security" className="o-page-form">
       <div className="o-stack">
         <Row
           title="Step-up signing"

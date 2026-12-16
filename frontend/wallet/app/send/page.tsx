@@ -105,7 +105,7 @@ export default function Send() {
   };
 
   return (
-    <WalletFrame title="Send">
+    <WalletFrame title="Send" className="o-page-form">
       <form className="o-stack" onSubmit={submit}>
         <div className="o-card-inset o-between">
           <span className="o-muted" style={{ fontSize: "0.82rem" }}>From</span>

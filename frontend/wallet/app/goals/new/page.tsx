@@ -85,7 +85,7 @@ export default function NewGoal() {
   };
 
   return (
-    <WalletFrame title="New goal">
+    <WalletFrame title="New goal" className="o-page-form">
       <form className="o-stack" onSubmit={submit}>
         {!configured ? <ContractNotSetCard /> : null}
         {configured && !owner ? (

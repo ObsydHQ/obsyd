@@ -99,7 +99,7 @@ export default function Goals() {
 
   return (
     <WalletFrame title="Goals">
-      <div className="o-stack">
+      <div className="o-stack o-goals-stack">
         <div className="o-card o-stack" style={{ gap: 10 }}>
           <div className="o-row">
             <span

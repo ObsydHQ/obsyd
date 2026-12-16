@@ -98,7 +98,7 @@ function SupportInner({ goalId }: { goalId: string }) {
 
   return (
     <WalletFrame title="Support a goal">
-      <div className="o-stack">
+      <div className="o-stack o-support-stack">
         <div className="o-card o-stack" style={{ gap: 12 }}>
           <div className="o-row">
             <span

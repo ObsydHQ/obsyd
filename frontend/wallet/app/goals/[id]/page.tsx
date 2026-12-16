@@ -214,7 +214,7 @@ export default function GoalDetail({ params }: { params: { id: string } }) {
 
   return (
     <WalletFrame title="Goal">
-      <div className="o-stack">
+      <div className="o-stack o-goal-detail">
         {/* ── summary ─────────────────────────────────────────────── */}
         <div className="o-card o-stack" style={{ gap: 12 }}>
           <div className="o-between">

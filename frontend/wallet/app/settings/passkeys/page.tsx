@@ -42,7 +42,7 @@ export default function Passkeys() {
   };
 
   return (
-    <WalletFrame title="Passkeys &amp; signers">
+    <WalletFrame title="Passkeys &amp; signers" className="o-page-form">
       <div className="o-stack">
         {ident?.identity ? (
           <div className="o-card">

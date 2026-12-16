@@ -155,7 +155,7 @@ export default function Swap() {
   const overBalance = amt && Number(amt) > maxIn;
 
   return (
-    <WalletFrame title="Swap">
+    <WalletFrame title="Swap" className="o-page-form">
       <div className="o-stack">
         {!address ? (
           <div className="o-card-inset" style={{ color: "var(--o-muted)", fontSize: "0.85rem" }}>
