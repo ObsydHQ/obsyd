@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { WalletFrame } from "@/components/WalletFrame";
 import { IconKey, IconFingerprint } from "@/components/Icons";
-import { registerPasskey, loadIdentity, type RegisteredPasskey } from "@/lib/passkey";
+import { passkeyErrorMessage, registerPasskey, loadIdentity, type RegisteredPasskey } from "@/lib/passkey";
 import { createLocalWallet, fundDemoWallet, localSigner, saveWallet } from "@/lib/wallet";
 import { deployPasskeyWallet } from "@/lib/soroban";
 
@@ -35,7 +35,7 @@ export default function Passkeys() {
       setStatus(`Deployed on testnet: ${deployed.address}`);
       refresh();
     } catch (e: any) {
-      setStatus(`WebAuthn error: ${e?.message || e}. Needs HTTPS/localhost + device passkey.`);
+      setStatus(passkeyErrorMessage(e));
     } finally {
       setBusy(false);
     }

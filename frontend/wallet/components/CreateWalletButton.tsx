@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { registerPasskey } from "@/lib/passkey";
+import { passkeyErrorMessage, registerPasskey } from "@/lib/passkey";
 import { IconFingerprint } from "./Icons";
 
 export function CreateWalletButton() {
@@ -21,10 +21,7 @@ export function CreateWalletButton() {
       setTimeout(() => router.push("/dashboard"), 900);
     } catch (e: any) {
       setState("error");
-      setMsg(
-        `${e?.name === "NotAllowedError" ? "Passkey prompt dismissed." : e?.message || e}` +
-          ` — needs HTTPS or localhost, and a device passkey (Windows Hello / Touch ID).`,
-      );
+      setMsg(passkeyErrorMessage(e));
     }
   };
 
