@@ -25,7 +25,7 @@ const plan = (patch: Partial<AutoSavePlan> = {}): AutoSavePlan => ({
   status: "active",
   sessionId: "ab".repeat(32),
   sessionPublicKey: "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
-  sessionSecret: "SAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4",
+  sessionSecret: "test-session-secret",
   expiresAt: Math.floor(fri.getTime() / 1000) + 7 * 24 * 3600,
   startDate: "2026-12-14",
   lastRunDate: "",
