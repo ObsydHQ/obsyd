@@ -38,6 +38,28 @@ fear to use it.
 - **Certificate.** When you open a finished goal, the contract writes a proof
   record: goal, amount, date, whether it was an emergency open, whether you
   reached the target. It is proof from the chain, not a legal document.
+- **Shareable certificate.** `/certificate/[id]` reads that record straight
+  from the chain — anybody with the link can open it, no wallet needed.
+  Copy link, download a PNG image, QR code, and a Share-on-X button (words
+  ready, user taps post; nothing auto-posts). A private goal's link shows
+  no name or amount on that page; on-chain data stays public.
+- **Dollar estimate.** Goal and dashboard amounts show an "≈ $… estimate
+  only" from the Reflector oracle on testnet (SEP-40 CEX/DEX feed
+  `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`, verified live
+  2026-12-16: XLM and USDC quoted in USD, fresh within minutes). The
+  Reflector fiat feed has **no naira (NGN)** today, so the app shows
+  dollars only and says so — it never invents a naira rate. Stale
+  (>30 min) or missing price = no estimate shown. Nothing trades or
+  cashes out at this price; it is not a cash-out rate.
+- **Family support QR + fresh visitors.** The goal page shows a QR code
+  of the support link (generated on-device). The support page reads the
+  goal from the chain with no wallet loaded, and a new visitor can make a
+  free test wallet right there. Add-only rule is unchanged. Freighter
+  support is the next phase; the payer extension point is marked in code.
+- **SEP-7 receive.** Receive QR/link is a `web+stellar:pay` URI with
+  amount + asset (XLM or test USDC with issuer) filled in for other
+  Stellar wallets. SEP-7 pays a wallet address; it cannot deposit into a
+  locked box — the family support link does that.
 
 ## What is old work and what is new work
 

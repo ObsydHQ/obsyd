@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { WalletFrame } from "@/components/WalletFrame";
+import { PriceEstimate } from "@/components/PriceEstimate";
 import { IconSend, IconReceive, IconSwap, IconUsers } from "@/components/Icons";
 import { createLocalWallet, fundDemoWallet, savedAddress } from "@/lib/wallet";
 
@@ -110,6 +111,14 @@ export default function Dashboard() {
             <small>XLM</small>
           </div>
         )}
+        {status === "live" && xlm ? (
+          <div style={{ marginBottom: 4 }}>
+            <PriceEstimate
+              stroops={BigInt(Math.round(Number(xlm.amount) * 1e7))}
+              asset="XLM"
+            />
+          </div>
+        ) : null}
         {status === "live" ? (
           <div className="o-muted" style={{ fontSize: "0.82rem" }}>
             {balances.length} asset{balances.length === 1 ? "" : "s"} on-chain
@@ -141,7 +150,15 @@ export default function Dashboard() {
                   </span>
                   <div style={{ fontWeight: 700 }}>{b.code}</div>
                 </div>
-                <div className="o-mono" style={{ fontWeight: 700 }}>{Number(b.amount).toLocaleString(undefined, { maximumFractionDigits: 4 })}</div>
+                <div style={{ textAlign: "right" }}>
+                  <div className="o-mono" style={{ fontWeight: 700 }}>{Number(b.amount).toLocaleString(undefined, { maximumFractionDigits: 4 })}</div>
+                  {b.code === "XLM" || b.code === "USDC" ? (
+                    <PriceEstimate
+                      stroops={BigInt(Math.round(Number(b.amount) * 1e7))}
+                      asset={b.code}
+                    />
+                  ) : null}
+                </div>
               </div>
             ))}
           </div>

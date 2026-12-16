@@ -38,6 +38,16 @@ export const config = {
   xlmSac:
     process.env.NEXT_PUBLIC_XLM_SAC ||
     "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  // Reflector oracle (SEP-40) on testnet, read-only price estimates.
+  // Verified live 2026-12-16: CEX/DEX feed has XLM + USDC in USD;
+  // the fiat feed has no NGN, so the app shows dollars only and never
+  // invents a naira rate. Override via env if the feeds move.
+  reflectorCexDex:
+    process.env.NEXT_PUBLIC_REFLECTOR_CEX_DEX ||
+    "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+  reflectorFiat:
+    process.env.NEXT_PUBLIC_REFLECTOR_FIAT ||
+    "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W",
 };
 
 export const networkPassphrase =

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { WalletFrame } from "@/components/WalletFrame";
+import { PriceEstimate } from "@/components/PriceEstimate";
+import { certificateHref } from "@/lib/share";
 import { IconShield } from "@/components/Icons";
 import { savedAddress } from "@/lib/wallet";
 import {
@@ -204,6 +206,11 @@ export default function Goals() {
                   {!hidden ? <span className="o-muted">{Math.floor(pct)}%</span> : null}
                 </div>
                 {!hidden ? <ProgressBar pct={pct} /> : null}
+                {!hidden ? (
+                  <div>
+                    <PriceEstimate stroops={goal.balance} asset={goal.asset} />
+                  </div>
+                ) : null}
 
                 {!goal.withdrawn && !hidden ? (
                   <p className="o-muted" style={{ margin: 0, fontSize: "0.82rem", lineHeight: 1.5 }}>
@@ -232,6 +239,15 @@ export default function Goals() {
                   <button className="o-btn" onClick={() => void copySupport(goal)}>
                     {copied === metaKey ? "Link copied" : "Family link"}
                   </button>
+                  {goal.withdrawn ? (
+                    <Link
+                      href={certificateHref(goal.id, goal.asset, isPrivate)}
+                      className="o-btn"
+                      style={{ textAlign: "center" }}
+                    >
+                      Certificate
+                    </Link>
+                  ) : null}
                   {isPrivate ? (
                     <button
                       className="o-btn o-btn-ghost"

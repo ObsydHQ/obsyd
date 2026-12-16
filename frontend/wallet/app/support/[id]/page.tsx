@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { WalletFrame } from "@/components/WalletFrame";
 import { IconShield } from "@/components/Icons";
-import { localSigner } from "@/lib/wallet";
+import { createLocalWallet, fundDemoWallet, localSigner } from "@/lib/wallet";
+import { PriceEstimate } from "@/components/PriceEstimate";
 import {
   fromUnits,
   getGoal,
@@ -42,6 +43,7 @@ function SupportInner({ goalId }: { goalId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ hash: string; newBalance: bigint } | null>(null);
+  const [makingWallet, setMakingWallet] = useState(false);
 
   const load = useCallback(async () => {
     const signer = localSigner();
@@ -70,6 +72,29 @@ function SupportInner({ goalId }: { goalId: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Fresh visitor with no Obsyd wallet: make a free test wallet on this
+  // device and fund it with test money, right here on the support page.
+  // Phase 4 extension point: a Freighter signer plugs in beside this —
+  // supportDeposit only needs a payer address + signature, and the
+  // add-only contract rule stays exactly the same.
+  const makeWallet = async () => {
+    setMakingWallet(true);
+    setError("");
+    try {
+      const { address } = createLocalWallet();
+      await fundDemoWallet(address);
+      setFrom(address);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not make a test wallet. Check your connection and try again.",
+      );
+    } finally {
+      setMakingWallet(false);
+    }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,6 +168,9 @@ function SupportInner({ goalId }: { goalId: string }) {
                 </span>
               </div>
               <ProgressBar pct={progressPct(goal)} />
+              <div>
+                <PriceEstimate stroops={goal.balance} asset={asset} />
+              </div>
               <p className="o-muted" style={{ margin: 0, fontSize: "0.84rem", lineHeight: 1.55 }}>
                 Locked until {fmtDate(goal.unlockAt)}. Every amount you add
                 is locked with the rest until then.
@@ -188,11 +216,27 @@ function SupportInner({ goalId }: { goalId: string }) {
                 fingerprint of the owner is needed to add support.
               </p>
             ) : (
-              <p className="o-muted" style={{ margin: 0, fontSize: "0.84rem", lineHeight: 1.55 }}>
-                You need a wallet on this device first. Open{" "}
-                <Link href="/dashboard" style={{ color: "var(--accent-hi)" }}>Home</Link>{" "}
-                to load one, then come back to this link.
-              </p>
+              <div className="o-stack" style={{ gap: 10 }}>
+                <p className="o-muted" style={{ margin: 0, fontSize: "0.84rem", lineHeight: 1.55 }}>
+                  New here? You do not need the owner&apos;s fingerprint, and
+                  you do not need an Obsyd account to look at this goal. To
+                  add support, make a free test wallet on this device — it
+                  comes with test money, no real money involved.
+                </p>
+                <button
+                  type="button"
+                  className="o-btn o-btn-block"
+                  onClick={() => void makeWallet()}
+                  disabled={makingWallet}
+                >
+                  {makingWallet ? "Making your test wallet…" : "Make a free test wallet"}
+                </button>
+                <p className="o-muted" style={{ margin: 0, fontSize: "0.78rem", lineHeight: 1.5 }}>
+                  Already have an Obsyd wallet? Open{" "}
+                  <Link href="/dashboard" style={{ color: "var(--accent-hi)" }}>Home</Link>{" "}
+                  to load it, then come back to this link.
+                </p>
+              </div>
             )}
 
             {error ? <MsgCard kind="bad" title="Not sent">{error}</MsgCard> : null}

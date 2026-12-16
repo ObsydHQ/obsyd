@@ -106,6 +106,33 @@ export async function readCall(
   return readRetval(sim);
 }
 
+/**
+ * Public read-only simulation with no wallet loaded. A simulation does not
+ * sign or spend anything, so a throwaway source account with sequence 0 is
+ * enough — this is what lets a fresh visitor open a family support link or
+ * a public certificate page and read the goal straight from the chain.
+ * The address below is only a simulation source; it holds no funds and no
+ * secret for it exists in this app.
+ */
+const PUBLIC_READER = "GDUFXTO63LVTM2T2ZXUZKQVTWQU5A7GMDTZACAAY6B625YPFHSQSK3YL";
+
+export async function readCallPublic(
+  contractId: string,
+  method: string,
+  args: xdr.ScVal[] = [],
+) {
+  const tx = new TransactionBuilder(new Account(PUBLIC_READER, "0"), {
+    fee: "100",
+    networkPassphrase: NETWORK_PASSPHRASE,
+  })
+    .addOperation(callOp(contractId, method, args))
+    .setTimeout(60)
+    .build();
+  const sim = await soroban.simulateTransaction(tx);
+  if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(String(sim.error).split("\n")[0]);
+  return readRetval(sim);
+}
+
 export type Signer = InstanceType<typeof import("@stellar/stellar-sdk").Keypair>;
 
 /**

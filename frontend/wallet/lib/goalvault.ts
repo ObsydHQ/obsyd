@@ -25,7 +25,7 @@ import {
   callOp,
   fromUnits,
   i128,
-  readCall,
+  readCallPublic,
   str,
   submitOp,
   toUnits,
@@ -648,25 +648,18 @@ async function submitFor(
   }
 }
 
-/** A funded G… account to pay for read-only simulations. */
-function readerPub(): string {
-  const signer = localSigner();
-  if (signer) return signer.publicKey();
-  const saved = savedAddress();
-  if (saved.startsWith("G")) return saved;
-  throw new Error(
-    "Load a wallet on Home first, so the app can read your goals from the chain.",
-  );
-}
-
 // ── reads ───────────────────────────────────────────────────────────────────
 
+/**
+ * Read a goal straight from the chain. Public: no wallet needs to be
+ * loaded, so a fresh visitor opening a family support link sees the goal.
+ */
 export async function getGoal(
   goalId: bigint | number | string,
   asset: GoalAsset = "XLM",
 ): Promise<Goal> {
   const contract = requireContract(asset);
-  const raw = await readCall(readerPub(), contract, "get_goal", [
+  const raw = await readCallPublic(contract, "get_goal", [
     u64(BigInt(goalId)),
   ]);
   return parseGoal(raw, asset);
@@ -677,7 +670,7 @@ export async function getCertificate(
   asset: GoalAsset = "XLM",
 ): Promise<Certificate | null> {
   const contract = requireContract(asset);
-  const raw = await readCall(readerPub(), contract, "get_certificate", [
+  const raw = await readCallPublic(contract, "get_certificate", [
     u64(BigInt(goalId)),
   ]);
   return parseCertificate(raw, asset);
@@ -692,7 +685,7 @@ export async function listGoals(owner?: string): Promise<Goal[]> {
   if (assets.length === 0) requireContract("XLM"); // throws the plain setup error
   const perAsset = await Promise.all(
     assets.map(async (asset) => {
-      const rawIds = await readCall(readerPub(), requireContract(asset), "goals_of", [
+      const rawIds = await readCallPublic(requireContract(asset), "goals_of", [
         addr(who),
       ]);
       const ids = Array.isArray(rawIds) ? rawIds.map((v) => asBigInt(v)) : [];
