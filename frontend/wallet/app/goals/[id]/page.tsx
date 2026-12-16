@@ -316,9 +316,9 @@ function GoalDetailInner({ goalId }: { goalId: string }) {
                 cash-out will appear here with its real rate and fees shown
                 before you confirm.
               </span>
-              <button className="o-btn o-btn-block" disabled style={{ marginTop: 10 }}>
-                Cash out to naira — not available yet
-              </button>
+              <Link href="/cash" className="o-btn o-btn-block" style={{ marginTop: 10 }}>
+                Try practice cash-out (test anchor)
+              </Link>
             </div>
           </div>
         ) : (
@@ -334,6 +334,9 @@ function GoalDetailInner({ goalId }: { goalId: string }) {
                 </p>
               </div>
               {asset === "USDC" && me ? <AllowUsdcButton address={me} /> : null}
+              <Link href="/cash" className="o-btn o-btn-block">
+                Need practice money first? Cash in
+              </Link>
               <label className="o-stack" style={{ gap: 6 }}>
                 <span className="o-label">Amount ({asset})</span>
                 <input

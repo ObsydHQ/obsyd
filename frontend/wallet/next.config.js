@@ -8,6 +8,9 @@ const peerOrigins = [
   process.env.NEXT_PUBLIC_HORIZON_URL || "https://horizon-testnet.stellar.org",
   process.env.NEXT_PUBLIC_SOROBAN_RPC_URL || "https://soroban-testnet.stellar.org",
   process.env.NEXT_PUBLIC_FRIENDBOT_URL || "https://friendbot.stellar.org",
+  // Stellar's public test anchor for practice cash-in/out (SEP-10 + SEP-24).
+  // Testnet only; no real cash partner is connected.
+  "https://testanchor.stellar.org",
 ].map((u) => {
   try {
     return new URL(u).origin;

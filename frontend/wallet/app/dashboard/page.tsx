@@ -120,11 +120,12 @@ export default function Dashboard() {
       </section>
 
       {/* Quick actions */}
-      <section className="o-grid o-dash-quick o-fade o-fade-3" style={{ gridTemplateColumns: "repeat(4, 1fr)", marginTop: 20 }}>
+      <section className="o-grid o-dash-quick o-fade o-fade-3" style={{ gridTemplateColumns: "repeat(5, 1fr)", marginTop: 20 }}>
         <QuickTile href="/send" label="Send" Icon={IconSend} />
         <QuickTile href="/receive" label="Receive" Icon={IconReceive} />
         <QuickTile href="/swap" label="Swap" Icon={IconSwap} />
         <QuickTile href="/contacts" label="People" Icon={IconUsers} />
+        <QuickTile href="/cash" label="Cash" Icon={IconReceive} />
       </section>
 
       {/* Assets */}

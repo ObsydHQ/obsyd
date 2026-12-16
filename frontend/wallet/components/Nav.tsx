@@ -22,6 +22,7 @@ const sidebarItems = [
   { href: "/send", label: "Send", Icon: IconSend },
   { href: "/receive", label: "Receive", Icon: IconReceive },
   { href: "/swap", label: "Swap", Icon: IconSwap },
+  { href: "/cash", label: "Cash", Icon: IconReceive },
   { href: "/contacts", label: "Contacts", Icon: IconUsers },
   { href: "/settings", label: "Settings", Icon: IconSettings },
 ];

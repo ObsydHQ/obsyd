@@ -157,6 +157,13 @@ export default function Swap() {
   return (
     <WalletFrame title="Swap" className="o-page-form">
       <div className="o-stack">
+        <div className="o-card-inset" style={{ fontSize: "0.85rem", lineHeight: 1.55 }}>
+          <strong>Practice swap only.</strong>{" "}
+          <span className="o-muted">
+            OBA and OBB are practice tokens made for this testnet demo. They
+            have no real value and are not USDC or XLM.
+          </span>
+        </div>
         {!address ? (
           <div className="o-card-inset" style={{ color: "var(--o-muted)", fontSize: "0.85rem" }}>
             No wallet loaded. Open Home → “Load demo wallet” to get a funded testnet account.

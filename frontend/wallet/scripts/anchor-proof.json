@@ -1,0 +1,52 @@
+{
+  "anchor": "testanchor.stellar.org",
+  "account": "GBWLZBPW2UQSXIC2VAPIKQUSWHNT5I6O42FXUIJRBY6UEONUEBBDLZHV",
+  "asset": "USDC (testnet practice dollars)",
+  "amount": "5",
+  "trustlineTx": "9e6a2df4116892069a47cee7f7f16c87cd784f9dfe8472d9002317135fd6a67e",
+  "deposit": {
+    "id": "51d49dff-1197-4311-8a3c-c8912695d758",
+    "status": "incomplete"
+  },
+  "withdraw": {
+    "id": "a6bcbbce-3584-47b5-b29b-a7bdf211d0ae",
+    "status": "incomplete"
+  },
+  "note": "Initiation + status proven. Interactive completion needs a human in the anchor browser window; not faked here. No real cash, no naira.",
+  "checks": [
+    {
+      "name": "SEP-1 discovery",
+      "ok": true
+    },
+    {
+      "name": "SEP-24 info USDC deposit+withdraw",
+      "ok": true
+    },
+    {
+      "name": "USDC trustline",
+      "ok": true
+    },
+    {
+      "name": "SEP-10 login",
+      "ok": true
+    },
+    {
+      "name": "SEP-24 deposit interactive start",
+      "ok": true
+    },
+    {
+      "name": "SEP-24 deposit status read-back",
+      "ok": true
+    },
+    {
+      "name": "SEP-24 withdraw interactive start",
+      "ok": true
+    },
+    {
+      "name": "SEP-24 withdraw status read-back",
+      "ok": true
+    }
+  ],
+  "passed": 8,
+  "total": 8
+}
