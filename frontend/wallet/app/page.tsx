@@ -8,6 +8,9 @@ import {
   IconSwap,
   IconUsers,
   IconSend,
+  IconHome,
+  IconReceive,
+  IconSettings,
 } from "@/components/Icons";
 import { config } from "@/lib/config";
 
@@ -32,27 +35,101 @@ const steps = [
   },
 ];
 
-const obsydFeatures = [
+const showcaseGroups = [
   {
-    Icon: IconFingerprint,
-    title: "Fingerprint is the key",
-    text: "Face ID, fingerprint, or Windows Hello signs for you. The contract checks it on-chain.",
+    label: "Everyday money",
+    features: [
+      {
+        Icon: IconHome,
+        title: "Dashboard",
+        text: "See your balance, your assets, and your recent activity in one place.",
+        href: "/dashboard",
+        cta: "Open dashboard",
+      },
+      {
+        Icon: IconSend,
+        title: "Send money",
+        text: "Send XLM to any Stellar address, or pick a saved contact. You see the network fee before you confirm, and a link to the payment proof after.",
+        href: "/send",
+        cta: "Send money",
+      },
+      {
+        Icon: IconReceive,
+        title: "Receive with QR code",
+        text: "Show your QR code or copy your address. Anybody can pay you fast, no typing long addresses.",
+        href: "/receive",
+        cta: "Receive money",
+      },
+      {
+        Icon: IconUsers,
+        title: "Contacts",
+        text: "Save the people you pay often — name and address. Next time, just pick the name and send. No mistake with long addresses.",
+        href: "/contacts",
+        cta: "See contacts",
+      },
+    ],
   },
   {
-    Icon: IconShield,
-    title: "Guardian recovery",
-    text: "Lose your phone? Trusted guardians can help you recover, with a waiting time for safety.",
+    label: "Trade",
+    features: [
+      {
+        Icon: IconSwap,
+        title: "Swap tokens",
+        text: "Swap on Soroswap inside Obsyd. Live price from the pool, price impact and minimum you will receive — all shown before you confirm.",
+        href: "/swap",
+        cta: "Swap tokens",
+      },
+      {
+        Icon: IconShield,
+        title: "GoalVault savings",
+        text: "Locked savings boxes for rent, school, and business, inside the same wallet. Family can add money, only your fingerprint opens.",
+        href: "/goals",
+        cta: "See GoalVault",
+      },
+    ],
   },
   {
-    Icon: IconKey,
-    title: "Session keys with limits",
-    text: "Give an app a temporary key with a spending limit. It cannot spend more than you allow.",
+    label: "Safety and control",
+    features: [
+      {
+        Icon: IconFingerprint,
+        title: "Fingerprint is the key",
+        text: "Face ID, fingerprint, or Windows Hello signs for you. The contract checks it on-chain — proven on testnet.",
+        href: "/settings/passkeys",
+        cta: "Passkeys and signers",
+      },
+      {
+        Icon: IconShield,
+        title: "Guardian recovery",
+        text: "Lose your phone? Trusted guardians can help you recover your wallet, with a waiting time so nobody can rush it.",
+        href: "/recover",
+        cta: "Recovery",
+      },
+      {
+        Icon: IconKey,
+        title: "Session keys with limits",
+        text: "Give an app a temporary key with a spending limit for each token. It cannot spend more than you allow, and it expires.",
+        href: "/settings/security",
+        cta: "Security",
+      },
+      {
+        Icon: IconSettings,
+        title: "Settings you understand",
+        text: "Passkeys, recovery, security, and network — each page says plainly what is enforced and what is not.",
+        href: "/settings",
+        cta: "Open settings",
+      },
+    ],
   },
-  {
-    Icon: IconSwap,
-    title: "Swap in the app",
-    text: "Swap tokens on Stellar testnet with a live price check before you confirm.",
-  },
+];
+
+const appTiles = [
+  { Icon: IconHome, label: "Home", href: "/dashboard" },
+  { Icon: IconShield, label: "Goals", href: "/goals" },
+  { Icon: IconSend, label: "Send", href: "/send" },
+  { Icon: IconSwap, label: "Swap", href: "/swap" },
+  { Icon: IconUsers, label: "Contacts", href: "/contacts" },
+  { Icon: IconSettings, label: "Settings", href: "/settings" },
 ];
 
 const goalFeatures = [
@@ -159,21 +236,49 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Obsyd features */}
+      {/* Everything inside Obsyd */}
       <section aria-labelledby="obsyd">
         <div className="o-label">The wallet</div>
-        <h2 id="obsyd" className="o-h1" style={{ marginTop: 8 }}>Why Obsyd is safe and easy</h2>
-        <div className="o-landing-grid">
-          {obsydFeatures.map(({ Icon, title, text }) => (
-            <article key={title} className="o-card o-card-hover">
-              <span className="o-tile-ico" style={{ width: 46, height: 46, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--bg-2)", boxShadow: "var(--shadow-inset-sm)", color: "var(--accent-hi)" }}>
-                <Icon width={22} height={22} />
-              </span>
-              <h3 className="o-h2" style={{ marginTop: 16 }}>{title}</h3>
-              <p className="o-muted" style={{ lineHeight: 1.6, fontSize: "0.95rem" }}>{text}</p>
-            </article>
-          ))}
+        <h2 id="obsyd" className="o-h1" style={{ marginTop: 8 }}>Everything inside Obsyd</h2>
+        <p className="o-muted o-landing-lead">
+          One wallet for your everyday money: send, receive, swap, save, and
+          keep your people close — all opened by your fingerprint.
+        </p>
+
+        <div className="o-card o-app-preview" aria-label="Obsyd app menu">
+          <div className="o-between">
+            <div className="o-h2">Inside the app</div>
+            <span className="o-pill">Tap to open</span>
+          </div>
+          <div className="o-app-tiles">
+            {appTiles.map(({ Icon, label, href }) => (
+              <Link key={label} href={href} className="o-app-tile">
+                <span className="o-tile-ico">
+                  <Icon width={22} height={22} />
+                </span>
+                <span>{label}</span>
+              </Link>
+            ))}
+          </div>
         </div>
+
+        {showcaseGroups.map((group) => (
+          <div key={group.label} style={{ marginTop: 36 }}>
+            <h3 className="o-h2">{group.label}</h3>
+            <div className="o-landing-grid">
+              {group.features.map(({ Icon, title, text, href, cta }) => (
+                <Link key={title} href={href} className="o-card o-card-hover o-feature-link">
+                  <span className="o-tile-ico" style={{ width: 46, height: 46, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--bg-2)", boxShadow: "var(--shadow-inset-sm)", color: "var(--accent-hi)" }}>
+                    <Icon width={22} height={22} />
+                  </span>
+                  <span className="o-h2" style={{ marginTop: 16, display: "block" }}>{title}</span>
+                  <span className="o-muted" style={{ lineHeight: 1.6, fontSize: "0.95rem", display: "block", marginTop: 6 }}>{text}</span>
+                  <span className="o-feature-cta">{cta} →</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        ))}
       </section>
 
       {/* GoalVault integrated */}
