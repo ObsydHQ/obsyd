@@ -39,7 +39,7 @@ export default function Receive() {
   };
 
   return (
-    <WalletFrame title="Receive">
+    <WalletFrame title="Receive" className="o-page-form">
       <section className="o-card" style={{ display: "grid", gap: 20, textAlign: "center" }}>
         <div style={{ width: 190, height: 190, borderRadius: 20, background: "var(--bg-2)", boxShadow: "var(--shadow-inset)", display: "grid", placeItems: "center", margin: "0 auto", overflow: "hidden" }}>
           {qr ? (

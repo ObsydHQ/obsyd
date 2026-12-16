@@ -69,8 +69,8 @@ export default function Contacts() {
   };
 
   return (
-    <WalletFrame title="Contacts">
-      <div className="o-row o-between" style={{ marginBottom: 16 }}>
+    <WalletFrame title="Contacts" className="o-page-contacts">
+      <div className="o-row o-between o-contacts-head" style={{ marginBottom: 16 }}>
         <span className="o-muted" style={{ fontSize: "0.85rem" }}>{list.length} saved</span>
         <button className="o-btn" style={{ padding: "10px 16px" }} onClick={() => setAdding((v) => !v)}>
           {adding ? "Cancel" : "+ Add"}
@@ -86,7 +86,7 @@ export default function Contacts() {
         </form>
       ) : null}
 
-      <div className="o-stack" style={{ gap: 12 }}>
+      <div className="o-stack o-contacts-list" style={{ gap: 12 }}>
         {list.map((c) => (
           <div key={c.id} className="o-card o-card-hover" style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 18px" }}>
             <span style={{ width: 40, height: 40, borderRadius: "50%", background: "var(--accent-soft)", color: "var(--accent-hi)", display: "grid", placeItems: "center", fontWeight: 800 }}>

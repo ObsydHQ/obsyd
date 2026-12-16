@@ -10,7 +10,7 @@ export default function Recover() {
   const [step, setStep] = useState<null | "found">(null);
 
   return (
-    <WalletFrame title="Restore wallet">
+    <WalletFrame title="Restore wallet" className="o-page-form">
       <div className="o-stack">
         <div className="o-card" style={{ display: "flex", gap: 14, alignItems: "center" }}>
           <span style={{ width: 42, height: 42, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--accent-soft)", color: "var(--accent-hi)" }}>

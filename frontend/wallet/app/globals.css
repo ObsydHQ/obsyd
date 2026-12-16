@@ -702,3 +702,146 @@ select.o-btn { background-color: transparent; }
   .o-mock:hover { transform: none; }
   .o-faq-item summary::after { transition: none; }
 }
+
+/* ── Desktop web view ────────────────────────────────────────────────────
+   Below 1024px the wallet is exactly the phone layout it has always been:
+   480px shell, top bar, fixed bottom nav. At 1024px and up it becomes a
+   proper web app: left sidebar, wide content, per-page grids. The landing
+   page (.o-landing) does not use .o-app and is unaffected. */
+.o-page-title { margin-bottom: 18px; }
+.o-sidebar { display: none; }
+.o-nav a:focus-visible { outline: none; box-shadow: var(--ring); }
+
+@media (min-width: 1024px) {
+  .o-app {
+    display: grid;
+    grid-template-columns: 264px minmax(0, 1fr);
+    max-width: 1480px;
+    margin: 0 auto;
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  .o-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding: 32px 22px 28px;
+    border-right: 1px solid rgba(94, 140, 255, 0.14);
+    background: linear-gradient(180deg, rgba(20, 32, 47, 0.55), rgba(7, 11, 18, 0.2));
+  }
+  .o-sidebar-logo { display: inline-flex; border-radius: 14px; }
+  .o-sidebar-logo:focus-visible { outline: none; box-shadow: var(--ring); }
+  .o-sidebar-pill { align-self: flex-start; }
+  .o-sidebar-nav { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .o-sidebar-nav a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 16px;
+    border-radius: var(--radius-sm);
+    color: var(--text-dim);
+    font-size: 0.95rem;
+    font-weight: 700;
+    transition: color 0.16s var(--ease), background 0.16s var(--ease), box-shadow 0.16s var(--ease);
+  }
+  .o-sidebar-nav a:hover { color: var(--text); background: var(--accent-soft); }
+  .o-sidebar-nav a:focus-visible { outline: none; box-shadow: var(--ring); }
+  .o-sidebar-nav a.active {
+    color: var(--accent-hi);
+    background: var(--bg-2);
+    box-shadow: var(--shadow-inset-sm);
+  }
+  .o-sidebar-foot {
+    margin-top: auto;
+    padding: 16px;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(155deg, var(--surface-2), var(--surface));
+    box-shadow: var(--shadow-raised-sm);
+  }
+  .o-sidebar-identity {
+    margin-top: 6px;
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    word-break: break-all;
+    line-height: 1.5;
+  }
+
+  /* Wide content column; phone top bar and bottom nav retire on desktop */
+  .o-shell {
+    max-width: 1200px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 42px 48px 72px;
+  }
+  .o-topbar { display: none; }
+  .o-fixednav { display: none; }
+  .o-page-title { font-size: 2rem; margin-bottom: 26px; }
+  .o-card { padding: 26px; }
+
+  /* Dashboard: connect bar full width, balance + quick actions, assets + activity */
+  .o-page-dash {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+  }
+  .o-page-dash > * { margin-top: 0 !important; min-width: 0; }
+  .o-page-dash > :first-child { grid-column: 1 / -1; }
+  .o-page-dash .o-balance { font-size: 4rem; }
+  .o-dash-quick { grid-template-columns: repeat(2, 1fr) !important; align-self: stretch; }
+  .o-dash-note { grid-column: 1 / -1; }
+
+  /* Goals: intro full width, goal cards in a grid */
+  .o-goals-stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+  .o-goals-stack > :first-child { grid-column: 1 / -1; }
+  .o-goals-stack > * { min-width: 0; }
+
+  /* Goal detail + family support: two columns */
+  .o-goal-detail,
+  .o-support-stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+  .o-goal-detail > *,
+  .o-support-stack > * { min-width: 0; }
+
+  /* Contacts: header full width, add-form and list side by side when open,
+     contact cards in two columns */
+  .o-page-contacts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .o-page-contacts > * { margin-bottom: 0 !important; min-width: 0; }
+  .o-contacts-head { grid-column: 1 / -1; }
+  .o-contacts-list { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .o-page-contacts:has(form) .o-contacts-list { grid-column: auto; grid-template-columns: 1fr; }
+
+  /* Settings home: rows in two columns */
+  .o-settings-stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  /* Form pages (send, swap, receive, recover, new goal, settings sub-pages):
+     readable centered column instead of a stranded phone-width card */
+  .o-page-form { max-width: 640px; margin: 0 auto; width: 100%; }
+}
+
+@media (min-width: 1400px) {
+  .o-goals-stack { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .o-goals-stack > :first-child { grid-column: 1 / -1; }
+}

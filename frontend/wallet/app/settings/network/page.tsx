@@ -3,7 +3,7 @@ import { WalletFrame } from "@/components/WalletFrame";
 
 export default function Network() {
   return (
-    <WalletFrame title="Network">
+    <WalletFrame title="Network" className="o-page-form">
       <div className="o-stack">
         <div className="o-card o-between" style={{ border: "1px solid var(--accent-soft)" }}>
           <div><div style={{ fontWeight: 700 }}>Testnet</div><div className="o-muted o-mono" style={{ fontSize: "0.74rem" }}>soroban-testnet.stellar.org</div></div>

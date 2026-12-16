@@ -76,7 +76,7 @@ export default function Dashboard() {
   const xlm = balances.find((b) => b.code === "XLM");
 
   return (
-    <WalletFrame>
+    <WalletFrame className="o-page-dash">
       {/* Address / connect control */}
       <section className="o-card o-fade" style={{ padding: "16px 18px" }}>
         <div className="o-between" style={{ marginBottom: 10 }}>
@@ -120,7 +120,7 @@ export default function Dashboard() {
       </section>
 
       {/* Quick actions */}
-      <section className="o-grid o-fade o-fade-3" style={{ gridTemplateColumns: "repeat(4, 1fr)", marginTop: 20 }}>
+      <section className="o-grid o-dash-quick o-fade o-fade-3" style={{ gridTemplateColumns: "repeat(4, 1fr)", marginTop: 20 }}>
         <QuickTile href="/send" label="Send" Icon={IconSend} />
         <QuickTile href="/receive" label="Receive" Icon={IconReceive} />
         <QuickTile href="/swap" label="Swap" Icon={IconSwap} />
@@ -168,7 +168,7 @@ export default function Dashboard() {
       ) : null}
 
       {status === "idle" && !address ? (
-        <p className="o-muted o-fade-4" style={{ fontSize: "0.8rem", marginTop: 24, textAlign: "center" }}>
+        <p className="o-muted o-dash-note o-fade-4" style={{ fontSize: "0.8rem", marginTop: 24, textAlign: "center" }}>
           Tap “Load demo wallet” to create &amp; fund a real testnet account, or paste any Stellar address.
         </p>
       ) : null}
