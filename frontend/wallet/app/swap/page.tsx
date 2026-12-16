@@ -184,7 +184,7 @@ export default function Swap() {
           <button
             className="o-btn"
             onClick={flip}
-            style={{ padding: 12, borderRadius: "50%" }}
+            style={{ padding: 14, borderRadius: "50%" }}
             aria-label="Flip"
           >
             <IconSwap width={18} height={18} style={{ transform: "rotate(90deg)" }} />

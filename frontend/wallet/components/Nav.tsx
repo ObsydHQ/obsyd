@@ -44,7 +44,6 @@ export function Nav() {
             href={href}
             className={active ? "active" : ""}
             aria-current={active ? "page" : undefined}
-            style={{ padding: "9px 8px" }}
           >
             <Icon width={20} height={20} />
             <span>{label}</span>
