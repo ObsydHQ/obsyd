@@ -160,7 +160,9 @@ export async function submitOp(
     throw new Error("sim: " + String(sim.error).split("\n")[0]);
   }
 
-  const validUntil = (await soroban.getLatestLedger()).sequence + 60;
+  // sim.latestLedger, not getLatestLedger(): this SDK cannot parse the
+  // protocol-30 ledger header XDR testnet returns (found in proof scripts).
+  const validUntil = (sim as any).latestLedger + 60;
   const signed: xdr.SorobanAuthorizationEntry[] = [];
   for (const e of (sim as any).auth || []) {
     signed.push(

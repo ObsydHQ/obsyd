@@ -235,3 +235,20 @@ node frontend/wallet/scripts/goalvault-live.mjs
 6. Open with fingerprint. Money goes to the owner wallet. Certificate shows.
 7. Cash out practice: `/cash` -> Cash out -> anchor window -> send practice
    money to the anchor when it asks. Status updates in the app.
+
+
+## Family support with Varial (formerly Freighter)
+
+Freighter was renamed **Varial** in Oct 2026; Obsyd uses the official
+`@stellar/varial-sdk`. On a support link, family can connect their own
+Varial wallet (testnet), or make a free test wallet. Either way the only
+transaction Obsyd builds for a supporter is the add-only `deposit` (plus an
+optional one-signature USDC trustline). Supporters never get withdraw
+rights. Wrong-network, missing-extension, rejected-signature, balance and
+trustline states are explained in plain English on the page.
+
+Proof: `frontend/wallet/scripts/varial-support-live.mjs` builds the same
+unsigned deposit transaction the page builds and signs it with an external
+test key (no extension exists in CI), then submits it on testnet. The real
+extension click-through still needs a human test: install Varial, switch
+to testnet, fund with test money, open a support link, connect, add support.

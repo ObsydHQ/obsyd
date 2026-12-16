@@ -19,6 +19,13 @@ import {
   type Goal,
 } from "@/lib/goalvault";
 import {
+  VARIAL_INSTALL_URL,
+  connectVarial,
+  varialAllowUsdc,
+  varialSupportDeposit,
+} from "@/lib/varial";
+import { hasUsdcTrustline } from "@/lib/goalvault";
+import {
   ContractNotSetCard,
   MsgCard,
   ProgressBar,
@@ -44,6 +51,13 @@ function SupportInner({ goalId }: { goalId: string }) {
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ hash: string; newBalance: bigint } | null>(null);
   const [makingWallet, setMakingWallet] = useState(false);
+  // Payer choice: device test wallet, or the supporter's own Varial
+  // (formerly Freighter) wallet. Both are add-only.
+  const [payer, setPayer] = useState<"device" | "varial">("device");
+  const [varialAddr, setVarialAddr] = useState("");
+  const [connecting, setConnecting] = useState(false);
+  const [varialMsg, setVarialMsg] = useState("");
+  const [needsTrustline, setNeedsTrustline] = useState(false);
 
   const load = useCallback(async () => {
     const signer = localSigner();
@@ -75,9 +89,8 @@ function SupportInner({ goalId }: { goalId: string }) {
 
   // Fresh visitor with no Obsyd wallet: make a free test wallet on this
   // device and fund it with test money, right here on the support page.
-  // Phase 4 extension point: a Freighter signer plugs in beside this —
-  // supportDeposit only needs a payer address + signature, and the
-  // add-only contract rule stays exactly the same.
+  // A Varial signer plugs in beside this — same add-only deposit, signed
+  // in the supporter's own wallet extension.
   const makeWallet = async () => {
     setMakingWallet(true);
     setError("");
@@ -93,6 +106,36 @@ function SupportInner({ goalId }: { goalId: string }) {
       );
     } finally {
       setMakingWallet(false);
+    }
+  };
+
+  const connect = async () => {
+    setConnecting(true);
+    setVarialMsg("");
+    setError("");
+    try {
+      const { address } = await connectVarial();
+      setVarialAddr(address);
+      setPayer("varial");
+      if (asset === "USDC") setNeedsTrustline(!(await hasUsdcTrustline(address)));
+    } catch (err) {
+      setVarialMsg(err instanceof Error ? err.message : "Could not connect Varial.");
+    } finally {
+      setConnecting(false);
+    }
+  };
+
+  const allowUsdcVarial = async () => {
+    setConnecting(true);
+    setVarialMsg("");
+    try {
+      await varialAllowUsdc(varialAddr);
+      setNeedsTrustline(false);
+      setVarialMsg("USDC allowed. You can add practice-dollar support now.");
+    } catch (err) {
+      setVarialMsg(err instanceof Error ? err.message : "Could not allow USDC.");
+    } finally {
+      setConnecting(false);
     }
   };
 
@@ -113,7 +156,10 @@ function SupportInner({ goalId }: { goalId: string }) {
     }
     setBusy(true);
     try {
-      const res = await supportDeposit({ goalId, amountStroops: stroops, asset });
+      const res =
+        payer === "varial" && varialAddr
+          ? await varialSupportDeposit({ from: varialAddr, goalId, amountStroops: stroops, asset })
+          : await supportDeposit({ goalId, amountStroops: stroops, asset });
       setDone({ hash: res.hash, newBalance: res.newBalance });
       setAmount("");
       await load();
@@ -208,8 +254,46 @@ function SupportInner({ goalId }: { goalId: string }) {
               />
             </label>
 
-            {asset === "USDC" && from ? <AllowUsdcButton address={from} /> : null}
-            {from ? (
+            <div className="o-stack" style={{ gap: 10 }}>
+              <span className="o-label">Pay with</span>
+              {varialAddr ? (
+                <p className="o-muted" style={{ margin: 0, fontSize: "0.84rem", lineHeight: 1.55 }}>
+                  Connected: <strong>Varial (formerly Freighter)</strong>{" "}
+                  <span className="o-mono">{shortAddr(varialAddr)}</span> on testnet.
+                  You sign in your own wallet. Add-only — you cannot remove money.
+                </p>
+              ) : (
+                <>
+                  <button type="button" className="o-btn o-btn-block" onClick={() => void connect()} disabled={connecting}>
+                    {connecting ? "Opening Varial…" : "Connect Varial (formerly Freighter)"}
+                  </button>
+                  <p className="o-muted" style={{ margin: 0, fontSize: "0.78rem", lineHeight: 1.5 }}>
+                    Already have a Stellar wallet? Support from it — no Obsyd
+                    account needed. No Varial yet?{" "}
+                    <a href={VARIAL_INSTALL_URL} target="_blank" rel="noreferrer" style={{ color: "var(--accent-hi)" }}>
+                      Get it free
+                    </a>
+                    , or use the free test wallet below.
+                  </p>
+                </>
+              )}
+              {varialMsg ? (
+                <p className="o-muted" style={{ margin: 0, fontSize: "0.82rem", lineHeight: 1.55 }}>{varialMsg}</p>
+              ) : null}
+              {payer === "varial" && asset === "USDC" && needsTrustline ? (
+                <button type="button" className="o-btn o-btn-block" onClick={() => void allowUsdcVarial()} disabled={connecting}>
+                  {connecting ? "Opening Varial…" : "Allow USDC with Varial"}
+                </button>
+              ) : null}
+              {varialAddr && from ? (
+                <button type="button" className="o-btn o-btn-block" onClick={() => setPayer(payer === "varial" ? "device" : "varial")}>
+                  {payer === "varial" ? "Use device test wallet instead" : "Use Varial instead"}
+                </button>
+              ) : null}
+            </div>
+
+            {asset === "USDC" && from && payer === "device" ? <AllowUsdcButton address={from} /> : null}
+            {payer === "varial" && varialAddr ? null : from ? (
               <p className="o-muted" style={{ margin: 0, fontSize: "0.82rem", lineHeight: 1.55 }}>
                 Paid from your device wallet{" "}
                 <span className="o-mono">{shortAddr(from)}</span>. No
@@ -254,9 +338,9 @@ function SupportInner({ goalId }: { goalId: string }) {
             <button
               type="submit"
               className="o-btn o-btn-primary o-btn-block"
-              disabled={busy || !from || !amount}
+              disabled={busy || !amount || (payer === "varial" ? !varialAddr : !from)}
             >
-              {busy ? "Adding support…" : "Add support"}
+              {busy ? "Adding support…" : payer === "varial" ? "Add support with Varial" : "Add support"}
             </button>
             <p className="o-muted" style={{ margin: 0, fontSize: "0.76rem", lineHeight: 1.5 }}>
               Add-only, by contract: this page has no way to take money out,
