@@ -366,3 +366,21 @@ select.o-btn { background-color: transparent; }
   .o-btn:hover, .o-tile:hover, .o-card-hover:hover { transform: none; }
   .o-skeleton::after { animation: none; }
 }
+
+/* ── Landing page (public home) ────────────────────────────────────────── */
+.o-landing { max-width: 1080px; margin: 0 auto; padding: 28px 20px 64px; }
+.o-landing section { margin-top: 72px; }
+.o-landing-hero { display: grid; gap: 36px; align-items: center; margin-top: 36px; }
+.o-landing h1.o-display { font-size: clamp(2.6rem, 7vw, 4.4rem); }
+.o-landing-lead { font-size: 1.12rem; line-height: 1.6; max-width: 34rem; }
+.o-landing-cta { display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch; max-width: 34rem; }
+.o-landing-cta > * { flex: 1 1 200px; }
+.o-landing-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-top: 24px; }
+.o-landing-steps { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 24px; counter-reset: step; }
+.o-step-num { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; background: linear-gradient(155deg, var(--accent-hi), var(--accent-lo)); box-shadow: var(--glow-accent); margin-bottom: 14px; }
+.o-goal-bar { height: 10px; border-radius: var(--radius-pill); background: var(--bg-2); box-shadow: var(--shadow-inset-sm); overflow: hidden; margin-top: 10px; }
+.o-goal-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent-lo), var(--accent-hi)); }
+.o-landing a:focus-visible, .o-landing button:focus-visible { outline: none; box-shadow: var(--ring); }
+@media (min-width: 860px) {
+  .o-landing-hero { grid-template-columns: 1.15fr 0.85fr; }
+}
