@@ -898,8 +898,14 @@ label.o-row input[type="checkbox"] {
   .o-contacts-head > .o-btn { flex: 0 0 auto !important; }
   .o-row > label.o-stack { flex: 1 1 40% !important; min-width: 0 !important; }
 
-  /* Dashboard connect: button and address input each get a full row */
+  /* Dashboard connect: address input gets a full row, button stays natural size */
   .o-connect-row { flex-direction: column; align-items: stretch; }
+  .o-connect-row > .o-btn {
+    flex: 0 0 auto !important;
+    align-self: flex-start;
+    width: auto;
+    min-height: 44px;
+  }
   .o-connect-row form { width: 100%; }
   .o-dash-quick { gap: 10px; }
   .o-dash-quick .o-tile { padding: 14px 4px; gap: 8px; }
