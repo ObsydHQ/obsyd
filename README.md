@@ -3,6 +3,53 @@
 > Your passkey is your wallet. No seed phrase. No password. Just your biometric —
 > securing a smart-contract wallet on **Stellar Soroban**.
 
+**Live app (Stellar testnet, practice money): https://obsyd-org.vercel.app/**
+
+## Try it in 60 seconds
+
+1. Open https://obsyd-org.vercel.app/ on a phone.
+2. Create a wallet with your fingerprint (testnet practice money), or load the
+   demo wallet on the dashboard.
+3. Send, receive, swap, or practice cash in/out from the dashboard.
+4. Open **Goals**, create a Rent goal with the demo wait on, and save a
+   small amount.
+5. Copy the family support link, open it in another tab, and add a small
+   amount. Family can add; only the owner fingerprint can open.
+6. Try to open early — the contract refuses. Then use emergency unlock,
+   wait, open with your fingerprint, and see the certificate.
+
+## What Obsyd is
+
+Obsyd is an everyday-money wallet on Stellar: fingerprint in, no seed
+phrase, send, receive, swap, contacts, practice cash in/out, and
+**GoalVault** locked savings for rent, school, or business inside the same
+app. GoalVault is one feature among many, with more everyday-money
+features coming.
+
+**New hackathon work (Stellar Hacks: Full Orbit, from 16 Dec 2026):**
+GoalVault contract and goal screens, family support page, passkey signing
+in the app, landing page, USDC goal boxes with templates and reminders,
+anchor practice cash in/out (SEP-1/10/24), Reflector dollar estimate,
+shareable certificate, Varial family support, and capped session-key
+auto-save. App tests passed 107/107 at feature freeze, with CI green.
+
+**Pre-existing Obsyd foundation:** passkey smart-contract wallet
+(WebAuthn fingerprint check on-chain, session keys, guardian recovery at
+contract level), factory, and the wallet app shell
+(dashboard/send/swap/contacts/receive).
+
+**GoalVault testnet contracts:**
+
+- XLM: [`CA6K3XB4DPT77LHVOSTIGW6NAATZAVLXSOZ2YPK6ZVUY3JDLHCR3HS3B`](https://stellar.expert/explorer/testnet/contract/CA6K3XB4DPT77LHVOSTIGW6NAATZAVLXSOZ2YPK6ZVUY3JDLHCR3HS3B)
+- USDC: [`CADZO66HU7MSB4DWXIH5F2LAYWBFND47OHV6BLU5P47TGUOEV4KNOJAQ`](https://stellar.expert/explorer/testnet/contract/CADZO66HU7MSB4DWXIH5F2LAYWBFND47OHV6BLU5P47TGUOEV4KNOJAQ)
+
+**Honest limits:** testnet only and unaudited — do not hold real money
+yet; mainnet comes after a security audit. Cash in/out is practice via a
+test anchor, and swap uses practice tokens. Naira cash-out needs a
+licensed partner and KYC and is roadmap only. Guardian recovery is
+preview/contract-level in the app today. A private goal hides the balance
+in the app only; on-chain money is public.
+
 **Obsyd** is an open-source (MIT) passkey smart-contract wallet for the Stellar
 [Soroban](https://stellar.org/soroban) network, with a **blue-black obsidian +
 electric-cobalt** neumorphic UI and a focused core-wallet scope.
