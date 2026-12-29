@@ -5,7 +5,7 @@
 
 **Live app (Stellar testnet, practice money): https://obsyd-org.vercel.app/**
 
-**Demo video (testnet, practice money; swap uses practice tokens): https://x.com/obsydonstellar/status/2137189522555244929**
+**Demo video (testnet, practice money; swap uses practice tokens): https://youtu.be/JLvKZyhlJ5w**
 
 ## Try it in 60 seconds
 
